@@ -9,13 +9,43 @@
   <body>
     <div class="app-shell">
       <header class="topbar">
-        <div class="brand">
-          <span class="brand-emblem">🐉</span>
-          <div>
-            <h1>Хроники Дракона</h1>
-            <p class="subtitle">Фэнтези-настолка на 121 ход · Старт → Замок Короля</p>
+        <div class="topbar-left">
+          <div id="profileWidget" class="profile-widget">
+            <button id="profileTrigger" class="profile-trigger" type="button" title="Профиль">
+              <span id="profileNickDisplay" class="profile-nick">Рыцарь</span>
+              <span id="profileAvatarCircle" class="profile-avatar">Р</span>
+            </button>
+
+            <div id="profileDropdown" class="profile-dropdown hidden">
+              <div class="profile-edit-row">
+                <input id="profileNickInput" type="text" maxlength="18" placeholder="Ваш ник..." />
+              </div>
+              <div class="mode-tabs">
+                <button id="profTabFriends" class="mode-tab active" type="button">👥 Друзья</button>
+                <button id="profTabHistory" class="mode-tab" type="button">📜 История</button>
+              </div>
+              <div id="profPaneFriends">
+                <ul id="friendsListEl" class="profile-sublist"></ul>
+                <form id="addFriendForm" class="join-code-row" style="margin-top:8px;">
+                  <input id="addFriendInput" type="text" placeholder="Имя друга..." maxlength="18" />
+                  <button id="btnAddFriendSubmit" class="btn btn-primary btn-sm" type="submit">Добавить</button>
+                </form>
+              </div>
+              <div id="profPaneHistory" class="hidden">
+                <ul id="historyListEl" class="profile-sublist"></ul>
+              </div>
+            </div>
           </div>
+
+          <button id="brandLastPlayedBtn" class="brand brand-btn" type="button" title="Открыть последнюю карту">
+            <span class="brand-emblem">🐉</span>
+            <div style="text-align:left;">
+              <h1 id="brandMainTitle">Хроники Дракона</h1>
+              <p id="brandMainSub" class="subtitle">Фэнтези-настолка · Нажмите, чтобы играть</p>
+            </div>
+          </button>
         </div>
+
         <div class="topbar-actions">
           <div id="roomHeaderChip" class="room-chip hidden">
             <span>Комната: <strong id="roomCodeBadge"></strong></span>
@@ -25,28 +55,42 @@
           <button id="btnRules" class="btn btn-secondary" type="button">📜 Правила</button>
           <button id="btnSound" class="btn btn-secondary" type="button">🔊 Звук</button>
           <button id="btnNewGame" class="btn btn-primary" type="button">⚔️ Новая игра</button>
+
+          <div class="lang-bell-group">
+            <div class="lang-switcher" role="group" aria-label="Language">
+              <button class="lang-pill" data-lang="en" type="button">EN</button>
+              <button class="lang-pill active" data-lang="ru" type="button">RU</button>
+              <button class="lang-pill" data-lang="uk" type="button">UK</button>
+            </div>
+            <button id="btnNotifications" class="btn-bell" type="button" title="Новости и опросы">
+              🔔
+              <span id="notifUnreadBadge" class="bell-badge hidden">0</span>
+            </button>
+          </div>
         </div>
       </header>
 
+      <div class="app-body-grid">
+        <div class="app-main-col">
       <!-- Home Hub Screen -->
       <section id="homeScreen" class="home-screen">
         <div class="home-hub">
           <button id="cardOfficialMap" class="hub-card hub-card-official" type="button">
-            <span class="hub-card-title">Хроники Дракона</span>
-            <span class="hub-card-sub">Классическая карта · 121 ход · Онлайн или с ботами</span>
+            <span id="officialCardTitleText" class="hub-card-title">Хроники Дракона</span>
+            <span id="officialCardSubText" class="hub-card-sub">Классическая карта · 121 ход · Онлайн или с ботами</span>
           </button>
 
           <button id="cardCreateMap" class="hub-card hub-card-create" type="button">
             <span class="hub-plus">+</span>
-            <span class="hub-card-create-label">Создать свою карту</span>
+            <span id="createCardLabelText" class="hub-card-create-label">Создать свою карту</span>
           </button>
         </div>
 
         <div class="saved-maps-section">
           <div class="saved-maps-header">
-            <h3>🗺️ Мои карты (хранятся локально в браузере)</h3>
+            <h3 id="myMapsHeadingText">🗺️ Мои карты (хранятся локально в браузере)</h3>
             <label class="btn btn-secondary btn-import">
-              📂 Загрузить из файла
+              <span id="importFileLabelText">📂 Загрузить из файла</span>
               <input id="importMapFileInput" type="file" accept=".json,.dragonmap" hidden />
             </label>
           </div>
@@ -259,6 +303,65 @@
           </div>
         </aside>
       </main>
+        </div>
+
+        <!-- Persistent Right Global Chat Dock -->
+        <aside id="globalChatDock" class="global-chat-dock">
+          <div class="card dock-card">
+            <div class="card-header">
+              <span id="globalChatTitleText">🌐 Глобальный чат</span>
+            </div>
+            <div class="dock-tabs">
+              <button id="dockTabWorld" class="dock-tab active" data-chat-tab="world" type="button">Мировые</button>
+              <button class="dock-tab" data-chat-tab="lang" type="button">
+                <span id="dockLangCode">RU</span>
+              </button>
+              <button id="dockTabFriends" class="dock-tab" data-chat-tab="friends" type="button">Друзья</button>
+            </div>
+            <ul id="globalChatList" class="chat-messages dock-chat-messages"></ul>
+            <div id="globalReplyBanner" class="reply-banner hidden">
+              <span id="globalReplyText"></span>
+              <button id="btnCancelReply" type="button">✕</button>
+            </div>
+            <form id="globalChatForm" class="chat-form">
+              <input
+                id="globalChatInput"
+                type="text"
+                placeholder="Написать в чат..."
+                maxlength="240"
+                autocomplete="off"
+              />
+              <button class="btn btn-primary btn-send" type="submit">➤</button>
+            </form>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- News & Polls Modal -->
+    <div id="newsModal" class="modal-backdrop hidden">
+      <div class="modal-card modal-wide">
+        <h2 id="newsModalTitle">🔔 Новости и опросы обновлений</h2>
+        <p id="newsModalHint" class="modal-desc">
+          Нажмите на пост, чтобы поставить лайк или дизлайк и повлиять на следующие обновления.
+        </p>
+        <div id="newsPollsList" class="polls-list"></div>
+        <div class="modal-actions" style="margin-top:14px;">
+          <button id="btnCloseNews" class="btn btn-primary" type="button">Закрыть</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Challenge Friend Map Picker Modal -->
+    <div id="challengeModal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <h2 id="challengeModalTitle">⚔️ Выберите карту для вызова</h2>
+        <p id="challengeFriendLabel" class="modal-desc"></p>
+        <div id="challengeMapsList" class="challenge-maps-list"></div>
+        <div class="modal-actions" style="margin-top:12px;">
+          <button id="btnCloseChallenge" class="btn btn-secondary" type="button">Отмена</button>
+        </div>
+      </div>
     </div>
 
     <!-- Setup Modal -->

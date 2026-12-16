@@ -18,6 +18,11 @@ import {
   parseImportedMapText,
   saveCustomMapToStorage,
 } from './editor.js';
+import {
+  SocialController,
+  recordMatchHistory,
+  saveLastPlayedMap,
+} from './social.js';
 
 const HERO_PRESETS = [
   { name: 'Рыцарь', color: '#eab308', defaultBot: false },
@@ -111,6 +116,7 @@ const lobbyChatForm = document.getElementById('lobbyChatForm');
 const lobbyChatInput = document.getElementById('lobbyChatInput');
 
 const renderer = new BoardRenderer(canvas);
+let social = null;
 
 const gameState = {
   mode: 'local', // 'local' | 'online'
@@ -381,6 +387,8 @@ function startNewLocalGame() {
   resetBoardRuntime(
     `Карта «${gameState.currentMap.name}»: поход начался (${gameState.finishIndex} ходов)!`
   );
+  saveLastPlayedMap(gameState.currentMap);
+  social?.renderLastPlayedHeader();
   gameState.localChat = [];
   gameState.localChatSeq = 0;
   chatModeBadge.textContent = 'Локально';
@@ -622,6 +630,8 @@ function applyRoomSnapshot(room, isInitial) {
     resetBoardRuntime(
       `Онлайн-комната ${room.code} (${gameState.currentMap.name}): поход начался!`
     );
+    saveLastPlayedMap(gameState.currentMap);
+    social?.renderLastPlayedHeader();
     if (room.seq > 0) {
       addLog(`Вы подключились к активному матчу (Раунд ${room.round}).`, 'normal');
     }
@@ -775,6 +785,13 @@ async function playAuthoritativeEvent(ev, room) {
       sound.playVictory();
       spawnFloatingText(finishIdx, 'ПОБЕДА! 👑', '#fbbf24');
       addLog(`👑 ${player.name} достигает Королевского Замка и побеждает!`, 'win');
+      recordMatchHistory({
+        mapName: gameState.currentMap.name,
+        mode: 'online',
+        result: `Победил ${player.name}`,
+        playersCount: gameState.players.length,
+      });
+      social?.renderHistoryUI();
       victoryTitle.textContent = `Победил ${player.name}!`;
       victorySubtitle.textContent = `Пройдено ${finishIdx} ходов за ${player.turnsTaken} бросков (ускорений: ${player.boostsHit}, ловушек: ${player.trapsHit}).`;
       victoryModal.classList.remove('hidden');
@@ -993,6 +1010,13 @@ async function executeLocalTurn() {
     sound.playVictory();
     spawnFloatingText(finishIdx, 'ПОБЕДА! 👑', '#fbbf24');
     addLog(`👑 ${player.name} достигает Королевского Замка и побеждает!`, 'win');
+    recordMatchHistory({
+      mapName: gameState.currentMap.name,
+      mode: 'local',
+      result: `Победил ${player.name}`,
+      playersCount: gameState.players.length,
+    });
+    social?.renderHistoryUI();
     victoryTitle.textContent = `Победил ${player.name}!`;
     victorySubtitle.textContent = `Пройдено ${finishIdx} ходов за ${player.turnsTaken} бросков (ускорений: ${player.boostsHit}, ловушек: ${player.trapsHit}).`;
     victoryModal.classList.remove('hidden');
@@ -1189,7 +1213,24 @@ btnCloseRules.addEventListener('click', () => rulesModal.classList.add('hidden')
 
 btnSound.addEventListener('click', () => {
   const muted = sound.toggleMute();
-  btnSound.textContent = muted ? '🔇 Тихо' : '🔊 Звук';
+  btnSound.textContent = muted
+    ? social?.t('btnSoundOff') || '🔇 Тихо'
+    : social?.t('btnSoundOn') || '🔊 Звук';
+});
+
+social = new SocialController({
+  getSavedMaps: loadSavedMaps,
+  onLaunchLastMap: (lastMap) => {
+    setActiveMap(lastMap);
+    showPlayWorkspace(true);
+  },
+  onChallengeFriend: (_friend, mapCfg) => {
+    setActiveMap(mapCfg);
+    showPlayWorkspace(true);
+    switchSetupTab('online');
+    onlineNameInput.value = social?.profile?.name || 'Рыцарь';
+    createOnlineRoom();
+  },
 });
 
 // ======================== GENERAL CHAT ========================

@@ -45,6 +45,66 @@ SPECIAL_TILES = {
 ROOMS = {}
 ROOMS_LOCK = threading.Lock()
 
+SOCIAL_LOCK = threading.Lock()
+GLOBAL_CHAT_SEQ = 0
+GLOBAL_CHAT = {
+    "world": [],
+    "lang:en": [],
+    "lang:ru": [],
+    "lang:uk": [],
+}
+
+NEWS_POLLS = [
+    {
+        "id": "poll_dungeons",
+        "date": "2026-12-16",
+        "likes": 14,
+        "dislikes": 2,
+        "title": {
+            "ru": "Обновление: Новая карта «Подземелье Гоблинов»",
+            "en": "Update Poll: «Goblin Dungeon» Map",
+            "uk": "Оновлення: Нова мапа «Підземелля Гоблінів»",
+        },
+        "body": {
+            "ru": "Добавить официальную карту с ловушками, телепортами и боссом в центре?",
+            "en": "Add a new official map with traps, portals, and a dungeon boss in the center?",
+            "uk": "Додати нову офіційну мапу з пастками, порталами та босом у центрі?",
+        },
+    },
+    {
+        "id": "poll_profiles",
+        "date": "2026-12-16",
+        "likes": 19,
+        "dislikes": 1,
+        "title": {
+            "ru": "Опрос: Профили, аккаунты и система друзей",
+            "en": "Poll: Player Accounts & Friend System",
+            "uk": "Опитування: Профілі гравців і система друзів",
+        },
+        "body": {
+            "ru": "Стоит ли делать полноценную регистрацию профилей с общим списком друзей?",
+            "en": "Should we add full account registration with a persistent online friends list?",
+            "uk": "Чи варто робити повноцінну реєстрацію профілів зі списком друзів?",
+        },
+    },
+    {
+        "id": "poll_cards",
+        "date": "2026-12-16",
+        "likes": 8,
+        "dislikes": 5,
+        "title": {
+            "ru": "Механика: Карточки заклинаний (щит от дракона)",
+            "en": "Feature: Spell Cards (Dragon Shield)",
+            "uk": "Механіка: Картки заклять (щит від дракона)",
+        },
+        "body": {
+            "ru": "Добавить редкие карты-бонусы, защищающие от красных клеток и пропуска хода?",
+            "en": "Add rare spell cards that block red dragon setbacks or skip-turn traps?",
+            "uk": "Додати рідкісні картки-бонуси, що захищають від червоних клітин і пропуску ходу?",
+        },
+    },
+]
+
 
 def make_room_code():
     alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -304,6 +364,24 @@ class GameRequestHandler(SimpleHTTPRequestHandler):
         parsed = urlparse(self.path)
         parts = [p for p in parsed.path.split("/") if p]
 
+        if parts == ["api", "social"]:
+            lang = "ru"
+            if "lang=en" in parsed.query:
+                lang = "en"
+            elif "lang=uk" in parsed.query:
+                lang = "uk"
+            lang_channel = f"lang:{lang}"
+            with SOCIAL_LOCK:
+                return self.send_json(
+                    HTTPStatus.OK,
+                    {
+                        "world": GLOBAL_CHAT["world"][-60:],
+                        "langChannel": GLOBAL_CHAT[lang_channel][-60:],
+                        "lang": lang,
+                        "polls": [dict(p) for p in NEWS_POLLS],
+                    },
+                )
+
         if len(parts) == 3 and parts[0] == "api" and parts[1] == "rooms":
             code = parts[2].upper()
             with ROOMS_LOCK:
@@ -315,9 +393,67 @@ class GameRequestHandler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
+        global GLOBAL_CHAT_SEQ
         parsed = urlparse(self.path)
         parts = [p for p in parsed.path.split("/") if p]
         body = self.read_json_body()
+
+        # POST /api/global-chat
+        if parts == ["api", "global-chat"]:
+            channel = str(body.get("channel") or "world")
+            if channel not in GLOBAL_CHAT:
+                return self.send_json(HTTPStatus.BAD_REQUEST, {"error": "Неизвестный канал"})
+            raw_text = str(body.get("text") or "").strip()
+            text = " ".join(raw_text.splitlines())[:240]
+            if not text:
+                return self.send_json(HTTPStatus.BAD_REQUEST, {"error": "Пустое сообщение"})
+            name = str(body.get("name") or "Странник").strip()[:18] or "Странник"
+            color = str(body.get("color") or "#eab308")[:16]
+            with SOCIAL_LOCK:
+                GLOBAL_CHAT_SEQ += 1
+                msg = {
+                    "id": GLOBAL_CHAT_SEQ,
+                    "channel": channel,
+                    "name": name,
+                    "color": color,
+                    "text": text,
+                    "ts": int(time.time()),
+                }
+                GLOBAL_CHAT[channel].append(msg)
+                if len(GLOBAL_CHAT[channel]) > 80:
+                    GLOBAL_CHAT[channel] = GLOBAL_CHAT[channel][-80:]
+                return self.send_json(
+                    HTTPStatus.OK,
+                    {"message": msg, "messages": GLOBAL_CHAT[channel][-60:]},
+                )
+
+        # POST /api/polls/<poll_id>/vote
+        if len(parts) == 4 and parts[0] == "api" and parts[1] == "polls" and parts[3] == "vote":
+            poll_id = parts[2]
+            vote = body.get("vote")
+            prev_vote = body.get("prevVote")
+            if vote not in ("like", "dislike"):
+                return self.send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid vote"})
+            with SOCIAL_LOCK:
+                poll = next((p for p in NEWS_POLLS if p["id"] == poll_id), None)
+                if not poll:
+                    return self.send_json(HTTPStatus.NOT_FOUND, {"error": "Опрос не найден"})
+                if prev_vote == "like" and poll["likes"] > 0:
+                    poll["likes"] -= 1
+                elif prev_vote == "dislike" and poll["dislikes"] > 0:
+                    poll["dislikes"] -= 1
+                if vote != prev_vote:
+                    if vote == "like":
+                        poll["likes"] += 1
+                    else:
+                        poll["dislikes"] += 1
+                    applied = vote
+                else:
+                    applied = None
+                return self.send_json(
+                    HTTPStatus.OK,
+                    {"appliedVote": applied, "polls": [dict(p) for p in NEWS_POLLS]},
+                )
 
         # POST /api/rooms -> create room
         if parts == ["api", "rooms"]:
