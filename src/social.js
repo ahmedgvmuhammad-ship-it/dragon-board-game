@@ -56,6 +56,10 @@ export const TRANSLATIONS = {
     emptyChatWorld: 'В мировом чате пока тихо — напишите первым!',
     emptyChatLang: 'В языковом чате пока пусто — поздоровайтесь!',
     emptyChatFriends: 'Здесь появятся сообщения от друзей. Нажмите «Ответить» справа от сообщения.',
+    ctxAddFriend: '➕ Добавить в друзья',
+    ctxAlreadyFriend: '✅ Уже в друзьях',
+    ctxInviteGame: '⚔️ Пригласить на игру',
+    ctxReplyMsg: '💬 Ответить',
   },
   en: {
     btnHome: '🏠 Home',
@@ -98,6 +102,10 @@ export const TRANSLATIONS = {
     emptyChatWorld: 'World chat is quiet — say hello first!',
     emptyChatLang: 'No messages in this language yet!',
     emptyChatFriends: 'Friend messages appear here. Click Reply on any message to answer.',
+    ctxAddFriend: '➕ Add to Friends',
+    ctxAlreadyFriend: '✅ Already Friends',
+    ctxInviteGame: '⚔️ Invite to Game',
+    ctxReplyMsg: '💬 Reply',
   },
   uk: {
     btnHome: '🏠 Головна',
@@ -140,6 +148,10 @@ export const TRANSLATIONS = {
     emptyChatWorld: 'У світовому чаті поки тихо — напишіть першим!',
     emptyChatLang: 'У мовному чаті поки порожньо — привітайтесь!',
     emptyChatFriends: 'Тут з’являться повідомлення від друзів. Натисніть «Відповісти» праворуч.',
+    ctxAddFriend: '➕ Додати в друзі',
+    ctxAlreadyFriend: '✅ Вже у друзях',
+    ctxInviteGame: '⚔️ Запросити на гру',
+    ctxReplyMsg: '💬 Відповісти',
   },
 };
 
@@ -276,6 +288,13 @@ export class SocialController {
     this.elReplyBanner = document.getElementById('globalReplyBanner');
     this.elReplyText = document.getElementById('globalReplyText');
     this.elCancelReply = document.getElementById('btnCancelReply');
+
+    this.elCtxMenu = document.getElementById('chatContextMenu');
+    this.elCtxTarget = document.getElementById('ctxTargetUser');
+    this.elCtxAddFriend = document.getElementById('ctxAddFriend');
+    this.elCtxInviteGame = document.getElementById('ctxInviteGame');
+    this.elCtxReplyMsg = document.getElementById('ctxReplyMsg');
+    this.ctxTargetInfo = null;
   }
 
   bindEvents() {
@@ -387,6 +406,81 @@ export class SocialController {
       this.elDockInput.value = '';
       this.sendGlobalOrFriendMessage(text);
     });
+
+    // Global delegated right-click on any chat message (.chat-msg)
+    document.addEventListener('contextmenu', (e) => {
+      const msgEl = e.target.closest('.chat-msg');
+      if (!msgEl || !msgEl.dataset.authorName) return;
+      e.preventDefault();
+      this.openChatContextMenu(e.clientX, e.clientY, {
+        name: msgEl.dataset.authorName,
+        color: msgEl.dataset.authorColor || '#eab308',
+      });
+    });
+
+    document.addEventListener('click', (e) => {
+      if (this.elCtxMenu && !this.elCtxMenu.contains(e.target)) {
+        this.closeChatContextMenu();
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') this.closeChatContextMenu();
+    });
+
+    this.elCtxAddFriend.addEventListener('click', () => {
+      if (!this.ctxTargetInfo) return;
+      const exists = this.friends.some(
+        (f) => f.name.toLowerCase() === this.ctxTargetInfo.name.toLowerCase()
+      );
+      if (!exists) {
+        this.addFriend(this.ctxTargetInfo.name, this.ctxTargetInfo.color);
+      }
+      this.closeChatContextMenu();
+    });
+
+    this.elCtxInviteGame.addEventListener('click', () => {
+      if (!this.ctxTargetInfo) return;
+      const target = {
+        id: `ctx_${Date.now()}`,
+        name: this.ctxTargetInfo.name,
+        color: this.ctxTargetInfo.color,
+      };
+      this.closeChatContextMenu();
+      this.openChallengeMapPicker(target);
+    });
+
+    this.elCtxReplyMsg.addEventListener('click', () => {
+      if (!this.ctxTargetInfo) return;
+      const name = this.ctxTargetInfo.name;
+      this.closeChatContextMenu();
+      this.openFriendReply(name);
+    });
+  }
+
+  openChatContextMenu(clientX, clientY, target) {
+    this.ctxTargetInfo = target;
+    this.elCtxTarget.textContent = target.name;
+    const isFriend = this.friends.some(
+      (f) => f.name.toLowerCase() === target.name.toLowerCase()
+    );
+    this.elCtxAddFriend.textContent = isFriend
+      ? this.t('ctxAlreadyFriend')
+      : this.t('ctxAddFriend');
+    this.elCtxAddFriend.disabled = isFriend;
+    this.elCtxInviteGame.textContent = this.t('ctxInviteGame');
+    this.elCtxReplyMsg.textContent = this.t('ctxReplyMsg');
+
+    this.elCtxMenu.classList.remove('hidden');
+    const rect = this.elCtxMenu.getBoundingClientRect();
+    const left = Math.min(clientX, window.innerWidth - rect.width - 10);
+    const top = Math.min(clientY, window.innerHeight - rect.height - 10);
+    this.elCtxMenu.style.left = `${Math.max(8, left)}px`;
+    this.elCtxMenu.style.top = `${Math.max(8, top)}px`;
+  }
+
+  closeChatContextMenu() {
+    this.elCtxMenu?.classList.add('hidden');
+    this.ctxTargetInfo = null;
   }
 
   applyLanguage() {
@@ -449,8 +543,8 @@ export class SocialController {
     this.elProfileAvatar.textContent = name.charAt(0).toUpperCase();
   }
 
-  addFriend(name) {
-    const color = AVATAR_COLORS[this.friends.length % AVATAR_COLORS.length];
+  addFriend(name, customColor = null) {
+    const color = customColor || AVATAR_COLORS[this.friends.length % AVATAR_COLORS.length];
     const friend = {
       id: `fr_${Date.now()}`,
       name,
@@ -760,6 +854,8 @@ export class SocialController {
     list.forEach((m) => {
       const li = document.createElement('li');
       li.className = 'chat-msg';
+      li.dataset.authorName = m.name || 'Игрок';
+      li.dataset.authorColor = m.color || '#eab308';
 
       const head = document.createElement('div');
       head.className = 'chat-msg-head';

@@ -1127,6 +1127,56 @@ input[type='range'] {
   background: rgba(245, 158, 11, 0.16);
 }
 
+/* Chat Right-Click Context Menu */
+.chat-context-menu {
+  position: fixed;
+  z-index: 120;
+  min-width: 210px;
+  background: linear-gradient(180deg, #332417 0%, #1e140c 100%);
+  border: 1.5px solid #f59e0b;
+  border-radius: 11px;
+  padding: 6px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.78);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ctx-header {
+  padding: 4px 8px 6px;
+  margin-bottom: 3px;
+  border-bottom: 1px solid rgba(133, 97, 55, 0.45);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--gold-soft);
+}
+
+.ctx-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+  padding: 7px 9px;
+  color: var(--text-main);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ctx-item:hover:not(:disabled) {
+  background: rgba(245, 158, 11, 0.22);
+}
+
+.ctx-item:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.chat-msg {
+  cursor: context-menu;
+}
+
 @media (max-width: 1180px) {
   .app-body-grid {
     grid-template-columns: 1fr;

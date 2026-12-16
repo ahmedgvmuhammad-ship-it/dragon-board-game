@@ -1289,6 +1289,8 @@ function renderChatList(containerEl, messages) {
   messages.forEach((m) => {
     const li = document.createElement('li');
     li.className = 'chat-msg';
+    li.dataset.authorName = m.name || 'Игрок';
+    li.dataset.authorColor = m.color || '#eab308';
 
     const head = document.createElement('div');
     head.className = 'chat-msg-head';
