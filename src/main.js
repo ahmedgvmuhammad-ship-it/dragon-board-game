@@ -77,6 +77,14 @@ const eventLogEl = document.getElementById('eventLog');
 const victoryTitle = document.getElementById('victoryTitle');
 const victorySubtitle = document.getElementById('victorySubtitle');
 
+const chatModeBadge = document.getElementById('chatModeBadge');
+const chatMessagesEl = document.getElementById('chatMessages');
+const chatForm = document.getElementById('chatForm');
+const chatInput = document.getElementById('chatInput');
+const lobbyChatMessagesEl = document.getElementById('lobbyChatMessages');
+const lobbyChatForm = document.getElementById('lobbyChatForm');
+const lobbyChatInput = document.getElementById('lobbyChatInput');
+
 const renderer = new BoardRenderer(canvas);
 
 const gameState = {
@@ -90,6 +98,8 @@ const gameState = {
   gameOver: false,
   hoveredTileIndex: null,
   effects: [],
+  localChat: [],
+  localChatSeq: 0,
 };
 
 const onlineState = {
@@ -100,6 +110,8 @@ const onlineState = {
   phase: 'lobby',
   pollTimer: null,
   lastProcessedSeq: 0,
+  lastChatCount: -1,
+  lastChatId: 0,
   eventQueue: [],
   processingQueue: false,
   botScheduledSeq: -1,
@@ -180,6 +192,10 @@ function startNewLocalGame() {
   }
 
   resetBoardRuntime('Поход начался! На тропе 120 клеток от START до FINISH.');
+  gameState.localChat = [];
+  gameState.localChatSeq = 0;
+  chatModeBadge.textContent = 'Локально';
+  renderChatList(chatMessagesEl, []);
   setupModal.classList.add('hidden');
   victoryModal.classList.add('hidden');
   updateHUD();
@@ -291,9 +307,12 @@ function enterOnlineRoom(data) {
   onlineState.playerId = data.playerId;
   onlineState.playerToken = data.playerToken;
   onlineState.lastProcessedSeq = 0;
+  onlineState.lastChatCount = -1;
+  onlineState.lastChatId = 0;
   onlineState.eventQueue = [];
   onlineState.processingQueue = false;
   onlineState.botScheduledSeq = -1;
+  chatModeBadge.textContent = data.roomCode;
 
   saveRoomSession(data.roomCode, data.playerId, data.playerToken);
 
@@ -368,6 +387,16 @@ function applyRoomSnapshot(room, isInitial) {
     `;
     lobbyPlayersList.appendChild(li);
   });
+
+  // Sync room chat in both lobby and active match
+  const chatList = room.chat || [];
+  const latestChatId = chatList.length > 0 ? chatList[chatList.length - 1].id : 0;
+  if (chatList.length !== onlineState.lastChatCount || latestChatId !== onlineState.lastChatId) {
+    onlineState.lastChatCount = chatList.length;
+    onlineState.lastChatId = latestChatId;
+    renderChatList(chatMessagesEl, chatList);
+    renderChatList(lobbyChatMessagesEl, chatList);
+  }
 
   if (room.phase === 'lobby') {
     setupModal.classList.remove('hidden');
@@ -961,7 +990,120 @@ btnSound.addEventListener('click', () => {
   btnSound.textContent = muted ? '🔇 Тихо' : '🔊 Звук';
 });
 
+function formatChatTime(tsSec) {
+  const d = tsSec ? new Date(tsSec * 1000) : new Date();
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${hh}:${mm}`;
+}
+
+function renderChatList(containerEl, messages) {
+  if (!containerEl) return;
+  containerEl.innerHTML = '';
+  if (!messages || messages.length === 0) {
+    const empty = document.createElement('li');
+    empty.className = 'chat-empty';
+    empty.textContent = 'Сообщений пока нет — напиши первым!';
+    containerEl.appendChild(empty);
+    return;
+  }
+
+  messages.forEach((m) => {
+    const li = document.createElement('li');
+    li.className = 'chat-msg';
+
+    const head = document.createElement('div');
+    head.className = 'chat-msg-head';
+
+    const author = document.createElement('span');
+    author.className = 'chat-author';
+    const dot = document.createElement('span');
+    dot.className = 'mini-dot';
+    dot.style.background = m.color || '#eab308';
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = m.name || 'Игрок';
+    author.append(dot, nameSpan);
+
+    const time = document.createElement('span');
+    time.className = 'chat-time';
+    time.textContent = formatChatTime(m.ts);
+
+    head.append(author, time);
+
+    const text = document.createElement('div');
+    text.className = 'chat-text';
+    text.textContent = m.text;
+
+    li.append(head, text);
+    containerEl.appendChild(li);
+  });
+
+  containerEl.scrollTop = containerEl.scrollHeight;
+}
+
+async function sendChatMessage(rawText) {
+  const text = String(rawText || '').trim();
+  if (!text) return;
+
+  if (gameState.mode === 'online' && onlineState.roomCode && onlineState.playerToken) {
+    try {
+      const data = await apiRequest(
+        `/api/rooms/${encodeURIComponent(onlineState.roomCode)}/chat`,
+        'POST',
+        { token: onlineState.playerToken, text }
+      );
+      applyRoomSnapshot(data.room, false);
+    } catch (err) {
+      addLog(`Не удалось отправить сообщение: ${err.message}`, 'red');
+    }
+    return;
+  }
+
+  // Local mode chat (posts under currently active human or first player)
+  const speaker =
+    gameState.players[gameState.activePlayerIndex] ||
+    gameState.players[0] || { name: 'Игрок', color: '#eab308' };
+  gameState.localChatSeq += 1;
+  gameState.localChat.push({
+    id: gameState.localChatSeq,
+    name: speaker.name,
+    color: speaker.color,
+    text: text.slice(0, 240),
+    ts: Math.floor(Date.now() / 1000),
+  });
+  if (gameState.localChat.length > 60) {
+    gameState.localChat = gameState.localChat.slice(-60);
+  }
+  renderChatList(chatMessagesEl, gameState.localChat);
+}
+
+chatForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const val = chatInput.value;
+  chatInput.value = '';
+  sendChatMessage(val);
+});
+
+lobbyChatForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const val = lobbyChatInput.value;
+  lobbyChatInput.value = '';
+  sendChatMessage(val);
+});
+
+document.querySelectorAll('.quick-emoji').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const emoji = btn.getAttribute('data-emoji');
+    if (emoji) sendChatMessage(emoji);
+  });
+});
+
+renderChatList(chatMessagesEl, []);
+renderChatList(lobbyChatMessagesEl, []);
+
 window.addEventListener('keydown', (e) => {
+  const tag = e.target?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
   if (
     e.code === 'Space' &&
     setupModal.classList.contains('hidden') &&

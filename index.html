@@ -91,6 +91,31 @@
             </div>
           </div>
 
+          <div class="card chat-card">
+            <div class="card-header">
+              <span>💬 Общий чат</span>
+              <span id="chatModeBadge" class="badge">Комната</span>
+            </div>
+            <ul id="chatMessages" class="chat-messages"></ul>
+            <form id="chatForm" class="chat-form">
+              <input
+                id="chatInput"
+                type="text"
+                placeholder="Написать сообщение..."
+                maxlength="240"
+                autocomplete="off"
+              />
+              <button class="btn btn-primary btn-send" type="submit" title="Отправить">➤</button>
+            </form>
+            <div class="chat-quick-bar">
+              <button type="button" class="quick-emoji" data-emoji="🐉">🐉</button>
+              <button type="button" class="quick-emoji" data-emoji="🔥">🔥</button>
+              <button type="button" class="quick-emoji" data-emoji="🍀">🍀</button>
+              <button type="button" class="quick-emoji" data-emoji="😂">😂</button>
+              <button type="button" class="quick-emoji" data-emoji="👑">👑</button>
+            </div>
+          </div>
+
           <div class="card log-card">
             <div class="card-header">
               <span>Летопись похода</span>
@@ -197,6 +222,23 @@
               <button id="btnAddBot" class="btn btn-secondary btn-sm hidden" type="button">+ Бот</button>
             </div>
             <ul id="lobbyPlayersList" class="lobby-players-list"></ul>
+
+            <div class="lobby-chat-wrap">
+              <div class="lobby-players-header">
+                <span>💬 Чат лобби</span>
+              </div>
+              <ul id="lobbyChatMessages" class="chat-messages chat-messages-sm"></ul>
+              <form id="lobbyChatForm" class="chat-form">
+                <input
+                  id="lobbyChatInput"
+                  type="text"
+                  placeholder="Написать в лобби..."
+                  maxlength="240"
+                  autocomplete="off"
+                />
+                <button class="btn btn-primary btn-send" type="submit">➤</button>
+              </form>
+            </div>
 
             <div id="lobbyHostControls" class="modal-actions">
               <button id="btnStartOnlineGame" class="btn btn-roll" type="button" disabled>

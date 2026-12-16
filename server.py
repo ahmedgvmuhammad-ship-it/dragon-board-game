@@ -85,6 +85,7 @@ def public_room_view(room):
             for p in room["players"]
         ],
         "events": room["events"][-25:],
+        "chat": room["chat"][-60:],
     }
 
 
@@ -252,6 +253,8 @@ class GameRequestHandler(SimpleHTTPRequestHandler):
                     "winnerId": None,
                     "seq": 0,
                     "events": [],
+                    "chat": [],
+                    "chatSeq": 0,
                     "updatedAt": time.time(),
                 }
                 ROOMS[code] = room
@@ -382,6 +385,26 @@ class GameRequestHandler(SimpleHTTPRequestHandler):
 
                     event = apply_turn(room, active)
                     return self.send_json(HTTPStatus.OK, {"event": event, "room": public_room_view(room)})
+
+                if action == "chat":
+                    raw_text = str(body.get("text") or "").strip()
+                    text = " ".join(raw_text.splitlines())[:240]
+                    if not text:
+                        return self.send_json(HTTPStatus.BAD_REQUEST, {"error": "Пустое сообщение"})
+                    room["chatSeq"] += 1
+                    msg = {
+                        "id": room["chatSeq"],
+                        "playerId": actor["id"],
+                        "name": actor["name"],
+                        "color": actor["color"],
+                        "text": text,
+                        "ts": int(time.time()),
+                    }
+                    room["chat"].append(msg)
+                    if len(room["chat"]) > 100:
+                        room["chat"] = room["chat"][-100:]
+                    room["updatedAt"] = time.time()
+                    return self.send_json(HTTPStatus.OK, {"message": msg, "room": public_room_view(room)})
 
                 if action == "reset":
                     if actor["id"] != room["hostId"]:

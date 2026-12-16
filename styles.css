@@ -379,6 +379,119 @@ body {
 .event-log li.log-black { border-left-color: #94a3b8; }
 .event-log li.log-win { border-left-color: #fbbf24; background: rgba(245, 158, 11, 0.2); }
 
+/* General Chat */
+.chat-messages {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 6px;
+  height: 150px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(133, 97, 55, 0.4);
+  border-radius: 9px;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.chat-messages-sm {
+  height: 110px;
+}
+
+.chat-empty {
+  color: var(--text-muted);
+  text-align: center;
+  margin: auto 0;
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.chat-msg {
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.05);
+  word-break: break-word;
+}
+
+.chat-msg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 2px;
+  font-size: 11.5px;
+}
+
+.chat-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+}
+
+.chat-time {
+  color: var(--text-muted);
+  font-size: 10.5px;
+}
+
+.chat-text {
+  color: var(--text-main);
+}
+
+.chat-form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+}
+
+.chat-form input {
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1.5px solid #7c5832;
+  background: #171009;
+  color: var(--text-main);
+  font-size: 13px;
+}
+
+.chat-form input:focus {
+  outline: none;
+  border-color: #f59e0b;
+}
+
+.btn-send {
+  padding: 7px 12px;
+  font-size: 14px;
+}
+
+.chat-quick-bar {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.quick-emoji {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(133, 97, 55, 0.45);
+  border-radius: 7px;
+  padding: 4px 0;
+  font-size: 14px;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+
+.quick-emoji:hover {
+  background: rgba(245, 158, 11, 0.22);
+  transform: translateY(-1px);
+}
+
+.lobby-chat-wrap {
+  margin-bottom: 12px;
+}
+
 /* Modals */
 .modal-backdrop {
   position: fixed;
