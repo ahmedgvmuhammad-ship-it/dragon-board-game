@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Хроники Дракона — Средневековая настольная игра (120+ ходов)</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-emblem">🐉</span>
+          <div>
+            <h1>Хроники Дракона</h1>
+            <p class="subtitle">Фэнтези-настолка на 121 ход · Старт → Замок Короля</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <div id="roomHeaderChip" class="room-chip hidden">
+            <span>Комната: <strong id="roomCodeBadge"></strong></span>
+            <button id="btnCopyRoomTop" class="btn-mini" type="button">📋 Ссылка</button>
+          </div>
+          <button id="btnRules" class="btn btn-secondary" type="button">📜 Правила</button>
+          <button id="btnSound" class="btn btn-secondary" type="button">🔊 Звук</button>
+          <button id="btnNewGame" class="btn btn-primary" type="button">⚔️ Новая игра</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="board-stage">
+          <div class="board-frame">
+            <canvas id="boardCanvas" width="1600" height="960"></canvas>
+            <div id="tileTooltip" class="tile-tooltip hidden"></div>
+          </div>
+        </section>
+
+        <aside class="hud-panel">
+          <div class="card turn-card">
+            <div class="card-header">
+              <span>Текущий ход</span>
+              <span id="roundBadge" class="badge">Раунд 1</span>
+            </div>
+            <div id="activePlayerBanner" class="active-player">
+              <span id="activePawnDot" class="pawn-dot"></span>
+              <div>
+                <div id="activePlayerName" class="player-title">Рыцарь</div>
+                <div id="activePlayerStatus" class="player-sub">Клетка: START (0 / 121)</div>
+              </div>
+            </div>
+
+            <div class="dice-arena">
+              <div id="die1" class="die" aria-label="Кубик 1">🎲</div>
+              <div id="die2" class="die" aria-label="Кубик 2">🎲</div>
+            </div>
+            <div id="diceResultText" class="dice-result">Бросьте кубики (Пробел)</div>
+
+            <button id="btnRoll" class="btn btn-roll" type="button">
+              🎲 Бросить кубики
+            </button>
+          </div>
+
+          <div class="card players-card">
+            <div class="card-header">
+              <span>Герои на тропе</span>
+            </div>
+            <ul id="playersList" class="players-list"></ul>
+          </div>
+
+          <div class="card legend-card">
+            <div class="card-header">
+              <span>Особые клетки</span>
+            </div>
+            <div class="legend-grid">
+              <div class="legend-item">
+                <span class="swatch swatch-green">+2..+4</span>
+                <span>Зелёные (4 шт.) — вперёд</span>
+              </div>
+              <div class="legend-item">
+                <span class="swatch swatch-red">-3..-5</span>
+                <span>Красные (3 шт.) — драконы назад</span>
+              </div>
+              <div class="legend-item">
+                <span class="swatch swatch-cyan">2×</span>
+                <span>Голубая (1 шт.) — 2× бросок</span>
+              </div>
+              <div class="legend-item">
+                <span class="swatch swatch-black">12</span>
+                <span>Чёрные (2 шт.) — пропуск хода</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card log-card">
+            <div class="card-header">
+              <span>Летопись похода</span>
+            </div>
+            <ul id="eventLog" class="event-log"></ul>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <!-- Setup Modal -->
+    <div id="setupModal" class="modal-backdrop">
+      <div class="modal-card">
+        <h2>⚔️ Подготовка к походу</h2>
+        <p class="modal-desc">
+          Доберитесь от деревни <strong>START</strong> до замка <strong>FINISH</strong> через <strong>120</strong> пронумерованных клеток!
+        </p>
+
+        <div class="mode-tabs">
+          <button id="tabLocal" class="mode-tab active" type="button">🖥️ На одном экране</button>
+          <button id="tabOnline" class="mode-tab" type="button">🌐 Онлайн по ссылке (до 4)</button>
+        </div>
+
+        <!-- Local Mode Panel -->
+        <div id="panelLocal">
+          <div class="form-group">
+            <label for="playerCountSelect">Количество игроков</label>
+            <select id="playerCountSelect">
+              <option value="2" selected>2 игрока</option>
+              <option value="3">3 игрока</option>
+              <option value="4">4 игрока</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="diceCountSelect">Кубики для хода</label>
+            <select id="diceCountSelect">
+              <option value="2" selected>2 кубика (2–12 шагов, быстрее)</option>
+              <option value="1">1 кубик (1–6 шагов, классика)</option>
+            </select>
+          </div>
+
+          <div id="playerSetupRows" class="player-setup-rows"></div>
+
+          <div class="modal-actions">
+            <button id="btnStartGame" class="btn btn-roll" type="button">Начать локальную игру</button>
+          </div>
+        </div>
+
+        <!-- Online Create / Join Panel -->
+        <div id="panelOnline" class="hidden">
+          <div id="onlineJoinForm">
+            <div class="form-group">
+              <label for="onlineNameInput">Твоё имя героя</label>
+              <input id="onlineNameInput" type="text" value="Рыцарь" maxlength="18" />
+            </div>
+
+            <div id="onlineCreateFields">
+              <div class="form-group">
+                <label for="onlineDiceSelect">Кубики для комнаты</label>
+                <select id="onlineDiceSelect">
+                  <option value="2" selected>2 кубика (2–12 шагов)</option>
+                  <option value="1">1 кубик (1–6 шагов)</option>
+                </select>
+              </div>
+              <button id="btnCreateRoom" class="btn btn-roll" type="button">
+                🔗 Создать комнату и получить ссылку
+              </button>
+
+              <div class="divider-or">или войди по коду комнаты</div>
+              <div class="join-code-row">
+                <input id="joinCodeInput" type="text" placeholder="Код (напр. DRG482)" maxlength="10" />
+                <button id="btnJoinByCode" class="btn btn-primary" type="button">Войти</button>
+              </div>
+            </div>
+
+            <div id="onlineDirectJoinBox" class="hidden">
+              <p class="invite-banner">
+                Приглашение в комнату <strong id="directRoomCodeLabel"></strong>
+              </p>
+              <button id="btnJoinDirect" class="btn btn-roll" type="button">
+                ⚔️ Присоединиться к игре
+              </button>
+            </div>
+            <div id="onlineErrorMsg" class="error-msg hidden"></div>
+          </div>
+
+          <!-- Active Online Lobby -->
+          <div id="onlineLobbyBox" class="hidden">
+            <div class="invite-box">
+              <label>Отправь эту ссылку друзьям (до 4 игроков):</label>
+              <div class="invite-link-row">
+                <input id="inviteLinkInput" type="text" readonly />
+                <button id="btnCopyInvite" class="btn btn-primary" type="button">📋 Копировать</button>
+              </div>
+              <div id="copyFeedback" class="copy-feedback hidden">Ссылка скопирована!</div>
+              <div id="localhostWarning" class="localhost-warning hidden">
+                ⚠️ Адрес <code>localhost</code> работает только на твоём компьютере — друг по нему не подключится. Открой игру через публичный туннель (например, <code>https://...</code>) и скопируй ссылку оттуда.
+              </div>
+            </div>
+
+            <div class="lobby-players-header">
+              <span>Игроки в комнате (<span id="lobbyCount">1</span>/4)</span>
+              <button id="btnAddBot" class="btn btn-secondary btn-sm hidden" type="button">+ Бот</button>
+            </div>
+            <ul id="lobbyPlayersList" class="lobby-players-list"></ul>
+
+            <div id="lobbyHostControls" class="modal-actions">
+              <button id="btnStartOnlineGame" class="btn btn-roll" type="button" disabled>
+                Начать онлайн-игру (минимум 2 игрока)
+              </button>
+            </div>
+            <p id="lobbyWaitText" class="modal-desc hidden" style="text-align:center; margin-top:10px;">
+              Ожидаем, пока создатель комнаты начнёт игру...
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rules Modal -->
+    <div id="rulesModal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <h2>📜 Правила «Хроник Дракона»</h2>
+        <ul class="rules-list">
+          <li><strong>Маршрут:</strong> 120 пронумерованных клеток (от <strong>START</strong> до <strong>FINISH</strong> — 121 шаг).</li>
+          <li><strong class="txt-green">4 зелёные клетки (+2…+4):</strong> Грифон, Единорог, Эльфийский портал и Феникс переносят вперёд на 2–4 хода.</li>
+          <li><strong class="txt-red">3 красные клетки (−3…−5):</strong> Ледяная Виверна, Гидра и Огненный Дракон отбрасывают на 3–5 ходов назад.</li>
+          <li><strong class="txt-cyan">1 голубая клетка (2× ход):</strong> Фея Времени даёт повторный бросок кубиков сразу же!</li>
+          <li><strong class="txt-dark">2 чёрные клетки (белые цифры):</strong> Паук и Горгулья заставляют пропустить следующий ход.</li>
+          <li>Наведите курсор на любую клетку на карте, чтобы узнать её эффект.</li>
+        </ul>
+        <div class="modal-actions">
+          <button id="btnCloseRules" class="btn btn-primary" type="button">Понятно</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Victory Modal -->
+    <div id="victoryModal" class="modal-backdrop hidden">
+      <div class="modal-card victory-card">
+        <div class="victory-crown">👑</div>
+        <h2 id="victoryTitle">Победа!</h2>
+        <p id="victorySubtitle" class="modal-desc"></p>
+        <div class="modal-actions">
+          <button id="btnPlayAgain" class="btn btn-roll" type="button">Сыграть ещё раз</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
