@@ -19,7 +19,7 @@ export const TILE_TYPES = {
 
 // Special tile rules:
 // - 4 green tiles (+4..+8 forward)
-// - 3 red tiles (-4..-10 backward, guarded by dragons / fierce beasts)
+// - 3 red tiles (-4..-7 backward, guarded by dragons / fierce beasts)
 // - 1 cyan tile (2x roll again)
 // - 2 black tiles (white digits, skip next turn)
 export const SPECIAL_TILES = {
@@ -50,6 +50,7 @@ export const SPECIAL_TILES = {
     description: 'Магия лесных эльфов переносит вас на 8 ходов вперёд (+8).',
     creature: 'elf',
     arrowDir: 'right',
+    arrowCtrl: { x: 780, y: 310 },
   },
   88: {
     type: TILE_TYPES.GREEN,
@@ -81,13 +82,13 @@ export const SPECIAL_TILES = {
   },
   114: {
     type: TILE_TYPES.RED,
-    delta: -10,
-    target: 104,
+    delta: -7,
+    target: 107,
     title: 'Пламя Древнего Дракона',
-    description: 'Огненный дракон преграждает путь к замку и отбрасывает на 10 ходов назад (-10)!',
+    description: 'Огненный дракон преграждает путь к замку и отбрасывает на 7 ходов назад (-7)!',
     creature: 'dragon',
     arrowDir: 'left',
-    arrowCtrl: { x: 52, y: 845 },
+    arrowCtrl: { x: 48, y: 660 },
   },
 
   61: {

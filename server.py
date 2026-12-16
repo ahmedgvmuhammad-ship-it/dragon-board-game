@@ -34,7 +34,7 @@ SPECIAL_TILES = {
     88: {"type": "green", "delta": 4, "target": 92, "title": "Крылья Феникса"},
     27: {"type": "red", "delta": -4, "target": 23, "title": "Дыхание Ледяной Виверны"},
     53: {"type": "red", "delta": -5, "target": 48, "title": "Засада Трёхглавой Гидры"},
-    114: {"type": "red", "delta": -10, "target": 104, "title": "Пламя Древнего Дракона"},
+    114: {"type": "red", "delta": -7, "target": 107, "title": "Пламя Древнего Дракона"},
     61: {"type": "cyan", "delta": 0, "extraTurn": True, "title": "Часы Феи Времени (2× Ход)"},
     46: {"type": "black", "delta": 0, "skipTurn": True, "title": "Паутина Теневого Паука"},
     83: {"type": "black", "delta": 0, "skipTurn": True, "title": "Взгляд Каменной Горгульи"},
