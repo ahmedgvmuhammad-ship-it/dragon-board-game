@@ -17,20 +17,21 @@ export const TILE_TYPES = {
   BLACK: 'black',   // White numbers, skip next turn
 };
 
-// Special tile rules matching exact user specification:
-// - 4 green tiles (+2..+4 forward)
-// - 3 red tiles (-3..-5 backward, guarded by dragons / fierce beasts)
+// Special tile rules:
+// - 4 green tiles (+4..+8 forward)
+// - 3 red tiles (-4..-10 backward, guarded by dragons / fierce beasts)
 // - 1 cyan tile (2x roll again)
 // - 2 black tiles (white digits, skip next turn)
 export const SPECIAL_TILES = {
   11: {
     type: TILE_TYPES.GREEN,
-    delta: 3,
-    target: 14,
+    delta: 6,
+    target: 17,
     title: 'Попутный ветер Грифона',
-    description: 'Дружелюбный грифон переносит вас на 3 хода вперёд (+3).',
+    description: 'Дружелюбный грифон переносит вас на 6 ходов вперёд (+6).',
     creature: 'griffin',
     arrowDir: 'right',
+    arrowCtrl: { x: 1545, y: 835 },
   },
   30: {
     type: TILE_TYPES.GREEN,
@@ -43,12 +44,12 @@ export const SPECIAL_TILES = {
   },
   72: {
     type: TILE_TYPES.GREEN,
-    delta: 2,
-    target: 74,
+    delta: 8,
+    target: 80,
     title: 'Эльфийский портал',
-    description: 'Магия лесных эльфов переносит вас на 2 хода вперёд (+2).',
+    description: 'Магия лесных эльфов переносит вас на 8 ходов вперёд (+8).',
     creature: 'elf',
-    arrowDir: 'left',
+    arrowDir: 'right',
   },
   88: {
     type: TILE_TYPES.GREEN,
@@ -62,30 +63,31 @@ export const SPECIAL_TILES = {
 
   27: {
     type: TILE_TYPES.RED,
-    delta: -3,
-    target: 24,
+    delta: -4,
+    target: 23,
     title: 'Дыхание Ледяной Виверны',
-    description: 'Виверна сдувает героя ледяным вихрем на 3 хода назад (-3).',
+    description: 'Виверна сдувает героя ледяным вихрем на 4 хода назад (-4).',
     creature: 'wyvern',
     arrowDir: 'left',
   },
   53: {
     type: TILE_TYPES.RED,
-    delta: -4,
-    target: 49,
+    delta: -5,
+    target: 48,
     title: 'Засада Трёхглавой Гидры',
-    description: 'Свирепая гидра отбрасывает путника на 4 хода назад (-4).',
+    description: 'Свирепая гидра отбрасывает путника на 5 ходов назад (-5).',
     creature: 'hydra',
     arrowDir: 'right',
   },
   114: {
     type: TILE_TYPES.RED,
-    delta: -5,
-    target: 109,
+    delta: -10,
+    target: 104,
     title: 'Пламя Древнего Дракона',
-    description: 'Огненный дракон преграждает путь к замку и отбрасывает на 5 ходов назад (-5)!',
+    description: 'Огненный дракон преграждает путь к замку и отбрасывает на 10 ходов назад (-10)!',
     creature: 'dragon',
     arrowDir: 'left',
+    arrowCtrl: { x: 52, y: 845 },
   },
 
   61: {

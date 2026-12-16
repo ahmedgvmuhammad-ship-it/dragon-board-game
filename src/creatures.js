@@ -47,7 +47,7 @@ export function drawAllCreatures(ctx, tiles, timeSec) {
   if (t30) drawUnicorn(ctx, t30.x + 112, t30.y - 45, timeSec);
 
   const t72 = byIdx(72);
-  if (t72) drawElfPortal(ctx, t72.x + 114, t72.y - 8, timeSec);
+  if (t72) drawElfPortal(ctx, t72.x + 132, t72.y + 18, timeSec);
 
   const t88 = byIdx(88);
   if (t88) drawPhoenix(ctx, t88.x - 105, t88.y - 8, timeSec);
@@ -356,7 +356,7 @@ function drawGriffin(ctx, x, y, t) {
   ctx.arc(20, -8, 2, 0, Math.PI * 2);
   ctx.fill();
 
-  drawCreatureTag(ctx, -2, 40, 'Грифон (+3)', '#15803d');
+  drawCreatureTag(ctx, -2, 40, 'Грифон (+6)', '#15803d');
   ctx.restore();
 }
 
@@ -442,7 +442,7 @@ function drawElfPortal(ctx, x, y, t) {
   ctx.arc(wx, wy, 4, 0, Math.PI * 2);
   ctx.fill();
 
-  drawCreatureTag(ctx, 0, 40, 'Эльфийский портал (+2)', '#15803d');
+  drawCreatureTag(ctx, 0, 40, 'Эльфийский портал (+8)', '#15803d');
   ctx.restore();
 }
 

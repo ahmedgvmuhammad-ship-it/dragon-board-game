@@ -117,8 +117,8 @@ export class BoardRenderer {
 
       const isGreen = tile.type === TILE_TYPES.GREEN;
       const bow = tile.arrowDir === 'left' ? -62 : 62;
-      const midX = (tile.x + dest.x) / 2 + bow;
-      const midY = (tile.y + dest.y) / 2;
+      const midX = tile.arrowCtrl ? tile.arrowCtrl.x : (tile.x + dest.x) / 2 + bow;
+      const midY = tile.arrowCtrl ? tile.arrowCtrl.y : (tile.y + dest.y) / 2;
 
       ctx.save();
       // Outer dark stroke for clarity
