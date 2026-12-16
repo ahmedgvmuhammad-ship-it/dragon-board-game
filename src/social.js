@@ -397,9 +397,19 @@ export class SocialController {
     this.elCloseNews.addEventListener('click', () => {
       this.elNewsModal.classList.add('hidden');
     });
+    this.elNewsModal.addEventListener('click', (e) => {
+      if (e.target === this.elNewsModal) {
+        this.elNewsModal.classList.add('hidden');
+      }
+    });
 
     this.elCloseChallenge.addEventListener('click', () => {
       this.elChallengeModal.classList.add('hidden');
+    });
+    this.elChallengeModal.addEventListener('click', (e) => {
+      if (e.target === this.elChallengeModal) {
+        this.elChallengeModal.classList.add('hidden');
+      }
     });
 
     // Global Chat Dock tabs & send

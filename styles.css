@@ -21,7 +21,28 @@ body {
   color: var(--text-main);
 }
 
+.ambient-snow-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.ambient-snowflake {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-size: 22px;
+  line-height: 1;
+  user-select: none;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 0 6px rgba(186, 230, 253, 0.45));
+}
+
 .app-shell {
+  position: relative;
+  z-index: 2;
   max-width: 100%;
   margin: 0 auto;
   padding: 10px 14px 16px;
@@ -911,16 +932,21 @@ input[type='range'] {
 
 .btn-bell {
   position: relative;
-  width: 38px;
+  width: 42px;
   height: 36px;
   border-radius: 10px;
   border: 1.5px solid #856137;
   background: #3a2a1b;
-  font-size: 17px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  padding: 0;
+}
+
+.twin-bells-svg {
+  display: block;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.55));
 }
 
 .bell-badge {

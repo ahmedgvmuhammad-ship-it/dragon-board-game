@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
+    <div id="ambientSnowLayer" class="ambient-snow-layer" aria-hidden="true"></div>
     <div class="app-shell">
       <header class="topbar">
         <div class="topbar-left">
@@ -93,7 +94,25 @@
               <button class="lang-pill" data-lang="uk" type="button">UK</button>
             </div>
             <button id="btnNotifications" class="btn-bell" type="button" title="Новости и опросы">
-              🔔
+              <svg class="twin-bells-svg" viewBox="0 0 36 36" width="26" height="26" aria-hidden="true">
+                <!-- Back tilted bell -->
+                <g transform="translate(21 18) rotate(18)">
+                  <path d="M-5.5 5 C-5.5 -2 -3.5 -6 0 -6 C3.5 -6 5.5 -2 5.5 5 L7.2 7.5 L-7.2 7.5 Z" fill="#b45309" stroke="#78350f" stroke-width="1.2"/>
+                  <circle cx="0" cy="9" r="1.7" fill="#fbbf24"/>
+                </g>
+                <!-- Front tilted bell -->
+                <g transform="translate(14 19) rotate(-15)">
+                  <path d="M-6 5.5 C-6 -2 -4 -6.5 0 -6.5 C4 -6.5 6 -2 6 5.5 L8 8 L-8 8 Z" fill="#f59e0b" stroke="#fde68a" stroke-width="1.2"/>
+                  <circle cx="0" cy="9.6" r="1.9" fill="#fef08a"/>
+                </g>
+                <!-- Yellow bow tying the two bells -->
+                <g transform="translate(17.5 10.5)">
+                  <path d="M0 0 C-4 -4 -7 -2 -6.5 1 C-6 3 -2 2 0 0 Z" fill="#facc15" stroke="#ca8a04" stroke-width="0.9"/>
+                  <path d="M0 0 C4 -4 7 -2 6.5 1 C6 3 2 2 0 0 Z" fill="#facc15" stroke="#ca8a04" stroke-width="0.9"/>
+                  <path d="M-0.8 0.5 L-3 5.5 M0.8 0.5 L3 5.5" stroke="#fde047" stroke-width="1.4" stroke-linecap="round"/>
+                  <circle cx="0" cy="0.3" r="1.9" fill="#fef08a" stroke="#ca8a04" stroke-width="0.9"/>
+                </g>
+              </svg>
               <span id="notifUnreadBadge" class="bell-badge hidden">0</span>
             </button>
           </div>

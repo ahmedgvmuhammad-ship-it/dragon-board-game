@@ -1236,6 +1236,11 @@ btnPlayAgain.addEventListener('click', async () => {
 
 btnRules.addEventListener('click', () => rulesModal.classList.remove('hidden'));
 btnCloseRules.addEventListener('click', () => rulesModal.classList.add('hidden'));
+rulesModal.addEventListener('click', (e) => {
+  if (e.target === rulesModal) {
+    rulesModal.classList.add('hidden');
+  }
+});
 
 function renderVolumeControlsUI() {
   const mLevel = sound.musicLevel;
@@ -1494,6 +1499,85 @@ async function initFromUrl() {
   onlineNameInput.value = 'Игрок';
 }
 initFromUrl();
+
+// ======================== LIGHTWEIGHT AMBIENT SNOW (5 FLAKES) ========================
+
+function initAmbientSnowfall() {
+  const layer = document.getElementById('ambientSnowLayer');
+  if (!layer) return;
+
+  const FLAKE_COUNT = 5;
+  const flakes = [];
+
+  const resetFlake = (f, initial = false) => {
+    const w = window.innerWidth || 1280;
+    const h = window.innerHeight || 720;
+    f.baseX = 60 + Math.random() * Math.max(200, w - 120);
+    f.x = f.baseX;
+    f.y = initial ? Math.random() * (h * 0.42) : -28 - Math.random() * 40;
+    f.speedY = 18 + Math.random() * 12; // slow fall
+    f.freq1 = 0.55 + Math.random() * 0.45;
+    f.freq2 = 0.23 + Math.random() * 0.28;
+    f.phase1 = Math.random() * Math.PI * 2;
+    f.phase2 = Math.random() * Math.PI * 2;
+    f.amp1 = 26 + Math.random() * 24;
+    f.amp2 = 16 + Math.random() * 18;
+    f.driftVx = (Math.random() - 0.5) * 6;
+    f.rotSpeed = (Math.random() - 0.5) * 18;
+    f.rot = Math.random() * 360;
+  };
+
+  for (let i = 0; i < FLAKE_COUNT; i++) {
+    const el = document.createElement('span');
+    el.className = 'ambient-snowflake';
+    el.textContent = '❄️';
+    layer.appendChild(el);
+    const f = { el };
+    resetFlake(f, true);
+    flakes.push(f);
+  }
+
+  let lastTs = performance.now();
+  function stepSnow(now) {
+    const dt = Math.min(0.06, (now - lastTs) / 1000);
+    lastTs = now;
+    const t = now / 1000;
+    const h = window.innerHeight || 720;
+    const meltStart = h * 0.34;
+    const meltEnd = h * 0.52; // fades out smoothly around screen middle
+
+    for (const f of flakes) {
+      f.y += f.speedY * dt;
+      f.baseX += f.driftVx * dt;
+      // Chaotic gentle left-slow-right sway
+      const sway =
+        Math.sin(t * f.freq1 + f.phase1) * f.amp1 +
+        Math.cos(t * f.freq2 + f.phase2) * f.amp2;
+      f.x = f.baseX + sway;
+      f.rot += f.rotSpeed * dt;
+
+      let alpha = 0.65;
+      if (f.y < 20) {
+        alpha = Math.max(0, (f.y + 24) / 44) * 0.65;
+      } else if (f.y > meltStart) {
+        const frac = (f.y - meltStart) / Math.max(1, meltEnd - meltStart);
+        alpha = Math.max(0, 1 - frac) * 0.65;
+      }
+
+      f.el.style.opacity = alpha.toFixed(3);
+      f.el.style.transform = `translate3d(${f.x.toFixed(1)}px, ${f.y.toFixed(1)}px, 0) rotate(${f.rot.toFixed(1)}deg)`;
+
+      if (f.y >= meltEnd) {
+        resetFlake(f, false);
+      }
+    }
+    requestAnimationFrame(stepSnow);
+  }
+
+  requestAnimationFrame(stepSnow);
+}
+
+initAmbientSnowfall();
 
 // Animation loop
 function loop(nowMs) {
