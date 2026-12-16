@@ -36,7 +36,7 @@ export class BoardRenderer {
     this.drawJumpArrows(ctx, tiles, timeSec);
 
     // 4. Creatures & Guardians
-    drawAllCreatures(ctx, tiles, timeSec);
+    drawAllCreatures(ctx, tiles, timeSec, state.creaturePulse);
 
     // 5. All tiles (START, 1..N, FINISH)
     this.drawTiles(ctx, tiles, hoveredTileIndex, timeSec);

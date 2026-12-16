@@ -21,7 +21,8 @@ const CREATURE_DRAWERS = {
   phoenix: (ctx, x, y, tile, t) => drawPhoenix(ctx, x, y, t, tile.delta || 4),
 };
 
-export function drawAllCreatures(ctx, tiles, timeSec) {
+export function drawAllCreatures(ctx, tiles, timeSec, creaturePulse = null) {
+  const nowMs = performance.now();
   tiles.forEach((tile) => {
     if (!tile.creature || !CREATURE_DRAWERS[tile.creature]) return;
 
@@ -41,7 +42,27 @@ export function drawAllCreatures(ctx, tiles, timeSec) {
       cy = Math.max(95, Math.min(865, cy));
     }
 
-    CREATURE_DRAWERS[tile.creature](ctx, cx, cy, tile, timeSec, off);
+    let pulseScale = 1;
+    if (creaturePulse && creaturePulse.tileIndex === tile.index) {
+      const elapsed = nowMs - creaturePulse.startedAt;
+      const dur = creaturePulse.durationMs || 2000;
+      if (elapsed >= 0 && elapsed <= dur) {
+        const progress = elapsed / dur;
+        // Two smooth grow-and-shrink cycles over 2 seconds
+        pulseScale = 1 + 0.24 * Math.abs(Math.sin(progress * Math.PI * 2));
+      }
+    }
+
+    if (pulseScale !== 1) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(pulseScale, pulseScale);
+      ctx.translate(-cx, -cy);
+      CREATURE_DRAWERS[tile.creature](ctx, cx, cy, tile, timeSec, off);
+      ctx.restore();
+    } else {
+      CREATURE_DRAWERS[tile.creature](ctx, cx, cy, tile, timeSec, off);
+    }
   });
 
   // Ambient central compass & distant flying silhouettes

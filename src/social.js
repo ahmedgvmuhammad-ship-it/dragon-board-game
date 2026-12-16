@@ -18,6 +18,8 @@ export const TRANSLATIONS = {
   ru: {
     btnHome: '🏠 Главная',
     btnRules: '📜 Правила',
+    btnMusicOn: '🎵 Музыка',
+    btnMusicOff: '🎵 Без муз.',
     btnSoundOn: '🔊 Звук',
     btnSoundOff: '🔇 Тихо',
     btnNewGame: '⚔️ Новая игра',
@@ -58,6 +60,8 @@ export const TRANSLATIONS = {
   en: {
     btnHome: '🏠 Home',
     btnRules: '📜 Rules',
+    btnMusicOn: '🎵 Music',
+    btnMusicOff: '🎵 No Music',
     btnSoundOn: '🔊 Sound',
     btnSoundOff: '🔇 Muted',
     btnNewGame: '⚔️ New Game',
@@ -98,6 +102,8 @@ export const TRANSLATIONS = {
   uk: {
     btnHome: '🏠 Головна',
     btnRules: '📜 Правила',
+    btnMusicOn: '🎵 Музика',
+    btnMusicOff: '🎵 Без муз.',
     btnSoundOn: '🔊 Звук',
     btnSoundOff: '🔇 Тихо',
     btnNewGame: '⚔️ Нова гра',
@@ -396,6 +402,8 @@ export class SocialController {
 
     mapText('btnHome', 'btnHome');
     mapText('btnRules', 'btnRules');
+    const musicOff = document.getElementById('btnMusic')?.dataset.off === '1';
+    mapText('btnMusic', musicOff ? 'btnMusicOff' : 'btnMusicOn');
     mapText('btnNewGame', 'btnNewGame');
     mapText('officialCardTitleText', 'officialTitle');
     mapText('officialCardSubText', 'officialSub');

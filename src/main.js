@@ -51,6 +51,7 @@ const btnRoll = document.getElementById('btnRoll');
 const btnNewGame = document.getElementById('btnNewGame');
 const btnRules = document.getElementById('btnRules');
 const btnCloseRules = document.getElementById('btnCloseRules');
+const btnMusic = document.getElementById('btnMusic');
 const btnSound = document.getElementById('btnSound');
 const btnStartGame = document.getElementById('btnStartGame');
 const btnPlayAgain = document.getElementById('btnPlayAgain');
@@ -133,6 +134,7 @@ const gameState = {
   hoveredTileIndex: null,
   editorWaypoints: null,
   selectedWaypointIdx: -1,
+  creaturePulse: null,
   effects: [],
   localChat: [],
   localChatSeq: 0,
@@ -752,31 +754,38 @@ async function playAuthoritativeEvent(ev, room) {
 
     if (ev.special) {
       const sp = ev.special;
+      const landedTile = gameState.tiles[ev.landedIndex];
+      const creatureId = sp.creature || landedTile?.creature;
+      gameState.creaturePulse = {
+        tileIndex: ev.landedIndex,
+        startedAt: performance.now(),
+        durationMs: 2000,
+      };
+      sound.playCreatureSound(creatureId);
+
       if (sp.type === 'green') {
         player.boostsHit += 1;
-        sound.playGreenBoost();
         spawnFloatingText(ev.landedIndex, `+${sp.delta} ВПЕРЁД!`, '#4ade80');
         addLog(`✨ ${player.name}: ${sp.title} — прыжок на клетку ${ev.finalIndex}!`, 'green');
-        await sleep(280);
-        await animateSmoothJump(player, ev.landedIndex, ev.finalIndex);
+        await sleep(620);
+        sound.playFlight(true);
+        await animateSmoothJump(player, ev.landedIndex, ev.finalIndex, 640);
       } else if (sp.type === 'red') {
         player.trapsHit += 1;
-        sound.playDragonRoar();
         spawnFloatingText(ev.landedIndex, `${sp.delta} НАЗАД! 🔥`, '#f87171');
         addLog(`🐉 ${player.name}: ${sp.title} — отброшен на клетку ${ev.finalIndex}!`, 'red');
-        await sleep(320);
-        await animateSmoothJump(player, ev.landedIndex, ev.finalIndex);
+        await sleep(680);
+        sound.playFlight(false);
+        await animateSmoothJump(player, ev.landedIndex, ev.finalIndex, 680);
       } else if (sp.type === 'cyan') {
-        sound.playExtraTurn();
         spawnFloatingText(ev.landedIndex, '2× ХОД! ⚡', '#38bdf8');
         addLog(`⏳ ${player.name}: ${sp.title} — получает повторный бросок!`, 'cyan');
-        await sleep(380);
+        await sleep(520);
       } else if (sp.type === 'black') {
         player.skipNextTurn = true;
-        sound.playSkipTurn();
         spawnFloatingText(ev.landedIndex, 'ПРОПУСК ХОДА ⏸', '#f8fafc');
         addLog(`🕸️ ${player.name}: ${sp.title} — пропустит следующий ход!`, 'black');
-        await sleep(380);
+        await sleep(520);
       }
     }
 
@@ -1027,32 +1036,39 @@ async function executeLocalTurn() {
   const landedTile = gameState.tiles[player.index];
   let grantExtraTurn = false;
 
+  if (landedTile.type !== TILE_TYPES.NORMAL && landedTile.creature) {
+    gameState.creaturePulse = {
+      tileIndex: landedTile.index,
+      startedAt: performance.now(),
+      durationMs: 2000,
+    };
+    sound.playCreatureSound(landedTile.creature);
+  }
+
   if (landedTile.type === TILE_TYPES.GREEN) {
     player.boostsHit += 1;
-    sound.playGreenBoost();
     spawnFloatingText(landedTile.index, `+${landedTile.delta} ВПЕРЁД!`, '#4ade80');
     addLog(`✨ ${player.name}: ${landedTile.title} — прыжок на клетку ${landedTile.target}!`, 'green');
-    await sleep(320);
-    await animateSmoothJump(player, player.index, landedTile.target);
+    await sleep(620);
+    sound.playFlight(true);
+    await animateSmoothJump(player, player.index, landedTile.target, 640);
   } else if (landedTile.type === TILE_TYPES.RED) {
     player.trapsHit += 1;
-    sound.playDragonRoar();
     spawnFloatingText(landedTile.index, `${landedTile.delta} НАЗАД! 🔥`, '#f87171');
     addLog(`🐉 ${player.name}: ${landedTile.title} — отброшен на клетку ${landedTile.target}!`, 'red');
-    await sleep(380);
-    await animateSmoothJump(player, player.index, landedTile.target);
+    await sleep(680);
+    sound.playFlight(false);
+    await animateSmoothJump(player, player.index, landedTile.target, 680);
   } else if (landedTile.type === TILE_TYPES.CYAN) {
     grantExtraTurn = true;
-    sound.playExtraTurn();
     spawnFloatingText(landedTile.index, '2× ХОД! ⚡', '#38bdf8');
     addLog(`⏳ ${player.name}: ${landedTile.title} — получает повторный бросок кубиков!`, 'cyan');
-    await sleep(450);
+    await sleep(520);
   } else if (landedTile.type === TILE_TYPES.BLACK) {
     player.skipNextTurn = true;
-    sound.playSkipTurn();
     spawnFloatingText(landedTile.index, 'ПРОПУСК ХОДА ⏸', '#f8fafc');
     addLog(`🕸️ ${player.name}: ${landedTile.title} — пропустит следующий ход!`, 'black');
-    await sleep(450);
+    await sleep(520);
   }
 
   if (grantExtraTurn) {
@@ -1211,12 +1227,29 @@ btnPlayAgain.addEventListener('click', async () => {
 btnRules.addEventListener('click', () => rulesModal.classList.remove('hidden'));
 btnCloseRules.addEventListener('click', () => rulesModal.classList.add('hidden'));
 
+btnMusic.addEventListener('click', () => {
+  const enabled = sound.toggleMusic();
+  btnMusic.dataset.off = enabled ? '0' : '1';
+  btnMusic.textContent = enabled
+    ? social?.t('btnMusicOn') || '🎵 Музыка'
+    : social?.t('btnMusicOff') || '🎵 Без муз.';
+});
+
 btnSound.addEventListener('click', () => {
   const muted = sound.toggleMute();
   btnSound.textContent = muted
     ? social?.t('btnSoundOff') || '🔇 Тихо'
     : social?.t('btnSoundOn') || '🔊 Звук';
 });
+
+// Start calm medieval ambient music on first user gesture (browser policy)
+const unlockAudioOnce = () => {
+  sound.unlockFromGesture();
+  window.removeEventListener('pointerdown', unlockAudioOnce);
+  window.removeEventListener('keydown', unlockAudioOnce);
+};
+window.addEventListener('pointerdown', unlockAudioOnce, { passive: true });
+window.addEventListener('keydown', unlockAudioOnce, { passive: true });
 
 social = new SocialController({
   getSavedMaps: loadSavedMaps,
