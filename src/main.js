@@ -2,7 +2,9 @@ import {
   BOARD_WIDTH,
   BOARD_HEIGHT,
   MAP_THEMES,
+  OFFICIAL_MAPS,
   OFFICIAL_MAP_CONFIG,
+  WINTER_PASTURE_MAP_CONFIG,
   TILE_TYPES,
   buildMapTiles,
   getFinishIndex,
@@ -42,6 +44,7 @@ const gameWorkspace = document.getElementById('gameWorkspace');
 const hudPanel = document.getElementById('hudPanel');
 const editorPanel = document.getElementById('editorPanel');
 const cardOfficialMap = document.getElementById('cardOfficialMap');
+const cardWinterMap = document.getElementById('cardWinterMap');
 const cardCreateMap = document.getElementById('cardCreateMap');
 const savedMapsList = document.getElementById('savedMapsList');
 const importMapFileInput = document.getElementById('importMapFileInput');
@@ -298,6 +301,11 @@ cardOfficialMap.addEventListener('click', () => {
   showPlayWorkspace(true);
 });
 
+cardWinterMap.addEventListener('click', () => {
+  setActiveMap(WINTER_PASTURE_MAP_CONFIG);
+  showPlayWorkspace(true);
+});
+
 cardCreateMap.addEventListener('click', () => {
   showEditorWorkspace(null);
 });
@@ -469,12 +477,12 @@ async function createOnlineRoom() {
   showOnlineError('');
   const name = onlineNameInput.value.trim() || 'Рыцарь';
   const diceCount = Number(onlineDiceSelect.value) || 2;
-  const customMap = gameState.currentMap?.isOfficial
-    ? null
-    : serializeMapConfig(gameState.currentMap);
+  const isOfficial = Boolean(gameState.currentMap?.isOfficial);
+  const mapId = isOfficial ? gameState.currentMap.id : null;
+  const customMap = isOfficial ? null : serializeMapConfig(gameState.currentMap);
 
   try {
-    const data = await apiRequest('/api/rooms', 'POST', { name, diceCount, customMap });
+    const data = await apiRequest('/api/rooms', 'POST', { name, diceCount, mapId, customMap });
     enterOnlineRoom(data);
   } catch (err) {
     showOnlineError(
@@ -563,10 +571,12 @@ function applyRoomSnapshot(room, isInitial) {
   gameState.mode = 'online';
   gameState.diceCount = room.diceCount;
 
-  // Apply room's custom map (or official map) when joining/initializing
-  const expectedMapId = room.customMap ? room.customMap.id : 'official';
+  // Apply room's custom map (or official preset map) when joining/initializing
+  const expectedMapId = room.customMap ? room.customMap.id : room.mapId || 'official';
   if (isInitial || gameState.currentMap?.id !== expectedMapId) {
-    setActiveMap(room.customMap || OFFICIAL_MAP_CONFIG);
+    const nextCfg =
+      room.customMap || OFFICIAL_MAPS[room.mapId] || OFFICIAL_MAP_CONFIG;
+    setActiveMap(nextCfg);
   }
 
   lobbyCount.textContent = String(room.players.length);
@@ -1227,19 +1237,71 @@ btnPlayAgain.addEventListener('click', async () => {
 btnRules.addEventListener('click', () => rulesModal.classList.remove('hidden'));
 btnCloseRules.addEventListener('click', () => rulesModal.classList.add('hidden'));
 
+function renderVolumeControlsUI() {
+  const mLevel = sound.musicLevel;
+  const sLevel = sound.sfxLevel;
+
+  btnMusic.dataset.off = mLevel === 0 ? '1' : '0';
+  btnMusic.textContent =
+    mLevel === 0
+      ? social?.t('btnMusicOff') || '🎵 Без муз.'
+      : social?.t('btnMusicOn') || '🎵 Музыка';
+
+  btnSound.textContent =
+    sLevel === 0
+      ? social?.t('btnSoundOff') || '🔇 Тихо'
+      : social?.t('btnSoundOn') || '🔊 Звук';
+
+  const musicLabel = document.getElementById('musicVolLabel');
+  const sfxLabel = document.getElementById('sfxVolLabel');
+  const mWord = social?.t('volMusicWord') || 'Музыка';
+  const sWord = social?.t('volSfxWord') || 'Звук';
+  const offWord = social?.t('volOffWord') || 'выкл.';
+
+  if (musicLabel) {
+    musicLabel.textContent = mLevel === 0 ? `${mWord}: ${offWord}` : `${mWord}: ${mLevel}/5`;
+  }
+  if (sfxLabel) {
+    sfxLabel.textContent = sLevel === 0 ? `${sWord}: ${offWord}` : `${sWord}: ${sLevel}/5`;
+  }
+
+  document.querySelectorAll('.volume-capsule').forEach((capsule) => {
+    const channel = capsule.getAttribute('data-channel');
+    const cur = channel === 'music' ? mLevel : sLevel;
+    capsule.querySelectorAll('.vol-seg').forEach((seg) => {
+      const lvl = Number(seg.getAttribute('data-level'));
+      const active = lvl === 0 ? cur === 0 : cur >= lvl;
+      seg.classList.toggle('is-active', active);
+    });
+  });
+}
+
+document.querySelectorAll('.volume-capsule .vol-seg').forEach((seg) => {
+  seg.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const capsule = seg.closest('.volume-capsule');
+    const channel = capsule?.getAttribute('data-channel');
+    const lvl = Number(seg.getAttribute('data-level'));
+    sound.unlockFromGesture();
+    if (channel === 'music') {
+      sound.setMusicLevel(lvl);
+    } else {
+      sound.setSfxLevel(lvl);
+    }
+    renderVolumeControlsUI();
+  });
+});
+
 btnMusic.addEventListener('click', () => {
-  const enabled = sound.toggleMusic();
-  btnMusic.dataset.off = enabled ? '0' : '1';
-  btnMusic.textContent = enabled
-    ? social?.t('btnMusicOn') || '🎵 Музыка'
-    : social?.t('btnMusicOff') || '🎵 Без муз.';
+  sound.unlockFromGesture();
+  sound.toggleMusic();
+  renderVolumeControlsUI();
 });
 
 btnSound.addEventListener('click', () => {
-  const muted = sound.toggleMute();
-  btnSound.textContent = muted
-    ? social?.t('btnSoundOff') || '🔇 Тихо'
-    : social?.t('btnSoundOn') || '🔊 Звук';
+  sound.unlockFromGesture();
+  sound.toggleMute();
+  renderVolumeControlsUI();
 });
 
 // Start calm medieval ambient music on first user gesture (browser policy)
@@ -1264,6 +1326,11 @@ social = new SocialController({
     onlineNameInput.value = social?.profile?.name || 'Рыцарь';
     createOnlineRoom();
   },
+});
+
+renderVolumeControlsUI();
+document.querySelectorAll('.lang-pill').forEach((btn) => {
+  btn.addEventListener('click', () => setTimeout(renderVolumeControlsUI, 0));
 });
 
 // ======================== GENERAL CHAT ========================

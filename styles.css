@@ -574,26 +574,73 @@ body {
   color: var(--text-muted);
 }
 
-.hub-card-create {
-  background: linear-gradient(155deg, #2d2116 0%, #1c140c 100%);
+.hub-card-winter {
+  background: linear-gradient(155deg, #1b3654 0%, #10243b 65%, #091727 100%);
+  border-color: #60a5fa;
+  box-shadow: 0 10px 26px rgba(14, 116, 144, 0.32);
+}
+
+.hub-card-winter:hover {
+  border-color: #bae6fd;
+  box-shadow: 0 14px 32px rgba(56, 189, 248, 0.32);
+}
+
+.hub-card-title-winter {
+  color: #e0f2fe;
+  text-shadow: 0 2px 12px rgba(56, 189, 248, 0.45);
+}
+
+.saved-maps-actions-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.create-btn-tooltip-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.btn-plus-icon {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  line-height: 1;
+  font-weight: 800;
+  color: var(--gold-soft);
   border-style: dashed;
   border-color: #a17946;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
 }
 
-.hub-plus {
-  font-size: 54px;
-  line-height: 1;
-  font-weight: 700;
+.plus-hover-tooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  white-space: nowrap;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(20, 14, 9, 0.96);
+  border: 1px solid #f59e0b;
   color: var(--gold-soft);
-  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+  z-index: 30;
 }
 
-.hub-card-create-label {
-  font-family: Georgia, serif;
-  font-size: 19px;
-  font-weight: 700;
-  color: var(--text-main);
+.create-btn-tooltip-wrap:hover .plus-hover-tooltip,
+.create-btn-tooltip-wrap:focus-within .plus-hover-tooltip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
 }
 
 .saved-maps-section {
@@ -1125,6 +1172,101 @@ input[type='range'] {
 .challenge-map-choice:hover {
   border-color: #fde68a;
   background: rgba(245, 158, 11, 0.16);
+}
+
+/* 5-Level Vertical Volume Popovers (phone-style capsule in medieval palette) */
+.volume-control-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.volume-popover {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-4px);
+  padding: 10px 12px 12px;
+  background: linear-gradient(180deg, rgba(46, 33, 21, 0.98) 0%, rgba(26, 18, 11, 0.98) 100%);
+  border: 1.5px solid #9a713d;
+  border-radius: 16px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  z-index: 80;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+/* Invisible hover bridge between button and popover */
+.volume-popover::before {
+  content: '';
+  position: absolute;
+  top: -10px;
+  left: 0;
+  right: 0;
+  height: 12px;
+}
+
+.volume-control-wrap:hover .volume-popover,
+.volume-control-wrap:focus-within .volume-popover {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+
+.vol-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--gold-soft);
+  white-space: nowrap;
+}
+
+.volume-capsule {
+  width: 62px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1.5px solid #856137;
+  background: #1a120b;
+  display: flex;
+  flex-direction: column;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+
+.vol-seg {
+  height: 26px;
+  width: 100%;
+  border: none;
+  border-bottom: 1px solid rgba(133, 97, 55, 0.35);
+  background: rgba(255, 255, 255, 0.05);
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.vol-seg:hover {
+  background: rgba(253, 230, 138, 0.25);
+}
+
+.vol-seg.is-active {
+  background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+  border-bottom-color: rgba(254, 243, 199, 0.35);
+}
+
+.vol-seg-off {
+  height: 26px;
+  border-bottom: none;
+  background: #120c07;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.vol-seg-off.is-active {
+  background: #475569;
+  color: #ffffff;
 }
 
 /* Chat Right-Click Context Menu */

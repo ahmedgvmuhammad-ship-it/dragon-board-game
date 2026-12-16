@@ -25,7 +25,7 @@ export class BoardRenderer {
 
     // 1. Medieval fantasy backdrop by theme
     const themeId = state.mapTheme || 'meadow';
-    this.drawThemeBackdrop(ctx, themeId);
+    this.drawThemeBackdrop(ctx, themeId, timeSec);
 
     const { tiles, players, hoveredTileIndex, activePlayerIndex, effects } = state;
 
@@ -59,7 +59,7 @@ export class BoardRenderer {
     ctx.restore();
   }
 
-  drawThemeBackdrop(ctx, themeId) {
+  drawThemeBackdrop(ctx, themeId, timeSec = 0) {
     if (themeId === 'meadow' && this.backdropLoaded) {
       ctx.drawImage(this.backdrop, 0, 0, BOARD_WIDTH, BOARD_HEIGHT);
       ctx.fillStyle = 'rgba(247, 238, 215, 0.16)';
@@ -70,7 +70,7 @@ export class BoardRenderer {
     const palettes = {
       meadow: ['#efe4c8', '#d7c59d', '#7c5832', '#658354'],
       volcano: ['#3a1812', '#5c2317', '#b45309', '#991b1b'],
-      frost: ['#dbeafe', '#bfdbfe', '#1e3a5f', '#60a5fa'],
+      frost: ['#e0f2fe', '#bae6fd', '#1e3a5f', '#7dd3fc'],
       forest: ['#d8f3dc', '#b7e4c7', '#1b4332', '#40916c'],
     };
     const [topCol, botCol, borderCol, accentCol] = palettes[themeId] || palettes.meadow;
@@ -83,7 +83,7 @@ export class BoardRenderer {
 
     // Subtle medieval hills / terrain silhouettes
     ctx.save();
-    ctx.globalAlpha = themeId === 'volcano' ? 0.35 : 0.25;
+    ctx.globalAlpha = themeId === 'volcano' ? 0.35 : 0.3;
     ctx.fillStyle = accentCol;
     ctx.beginPath();
     ctx.moveTo(0, 260);
@@ -94,12 +94,46 @@ export class BoardRenderer {
     ctx.closePath();
     ctx.fill();
 
+    // Winter Pasture extra details: snow pines, frozen pasture hills & gentle snowfall
+    if (themeId === 'frost') {
+      ctx.globalAlpha = 0.5;
+      const pineSpots = [
+        [95, 115], [1505, 120], [90, 860], [1510, 855], [800, 95], [1220, 95], [380, 95],
+      ];
+      pineSpots.forEach(([px, py]) => {
+        ctx.fillStyle = '#1e4d3b';
+        ctx.beginPath();
+        ctx.moveTo(px, py - 28);
+        ctx.lineTo(px - 18, py + 14);
+        ctx.lineTo(px + 18, py + 14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.moveTo(px, py - 28);
+        ctx.lineTo(px - 9, py - 7);
+        ctx.lineTo(px + 9, py - 7);
+        ctx.closePath();
+        ctx.fill();
+      });
+
+      ctx.globalAlpha = 0.65;
+      ctx.fillStyle = '#ffffff';
+      for (let i = 0; i < 36; i++) {
+        const sx = ((i * 197 + timeSec * (14 + (i % 5) * 3)) % (BOARD_WIDTH - 100)) + 50;
+        const sy = ((i * 131 + timeSec * (22 + (i % 4) * 5)) % (BOARD_HEIGHT - 100)) + 50;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 2 + (i % 3), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
     // Ornate double border matching classic board look
     ctx.globalAlpha = 1;
     ctx.strokeStyle = borderCol;
     ctx.lineWidth = 18;
     ctx.strokeRect(20, 20, BOARD_WIDTH - 40, BOARD_HEIGHT - 40);
-    ctx.strokeStyle = '#eab308';
+    ctx.strokeStyle = themeId === 'frost' ? '#93c5fd' : '#eab308';
     ctx.lineWidth = 3;
     ctx.strokeRect(36, 36, BOARD_WIDTH - 72, BOARD_HEIGHT - 72);
     ctx.restore();

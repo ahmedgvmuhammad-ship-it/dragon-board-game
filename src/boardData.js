@@ -153,6 +153,110 @@ export const OFFICIAL_MAP_CONFIG = {
   specialTiles: OFFICIAL_SPECIAL_TILES,
 };
 
+export const WINTER_PASTURE_SPECIAL_TILES = {
+  11: {
+    type: TILE_TYPES.GREEN,
+    delta: 6,
+    target: 17,
+    title: 'Снежный Единорог',
+    description: 'Зимний единорог несёт вас через сугробы на 6 ходов вперёд (+6).',
+    creature: 'unicorn',
+    creatureOffset: { dx: 0, dy: -66 },
+    arrowDir: 'down',
+  },
+  28: {
+    type: TILE_TYPES.RED,
+    delta: -4,
+    target: 24,
+    title: 'Метель Ледяной Виверны',
+    description: 'Виверна сбивает путника ледяным порывом на 4 хода назад (-4).',
+    creature: 'wyvern',
+    creatureOffset: { dx: 0, dy: 72, aimDx: 0, aimDy: -18 },
+    arrowDir: 'up',
+  },
+  39: {
+    type: TILE_TYPES.BLACK,
+    delta: 0,
+    skipTurn: true,
+    title: 'Ледяная паутина',
+    description: 'Чёрная клетка ловушки: теневой паук замораживает шаг — пропуск хода.',
+    creature: 'spider',
+    creatureOffset: { dx: -102, dy: 0 },
+  },
+  49: {
+    type: TILE_TYPES.GREEN,
+    delta: 6,
+    target: 55,
+    title: 'Крылья Северного Грифона',
+    description: 'Северный грифон переносит героя на 6 ходов вперёд (+6).',
+    creature: 'griffin',
+    creatureOffset: { dx: 0, dy: -64 },
+    arrowDir: 'down',
+  },
+  59: {
+    type: TILE_TYPES.CYAN,
+    delta: 0,
+    extraTurn: true,
+    title: 'Зимняя Фея Времени (2× Ход)',
+    description: 'Голубая клетка: получите повторный бросок кубиков!',
+    creature: 'fairy',
+    creatureOffset: { dx: -94, dy: 0 },
+  },
+  70: {
+    type: TILE_TYPES.RED,
+    delta: -6,
+    target: 64,
+    title: 'Ледяная Гидра',
+    description: 'Снежная гидра отбрасывает на 6 ходов назад (-6).',
+    creature: 'hydra',
+    creatureOffset: { dx: 0, dy: 72 },
+    arrowDir: 'up',
+  },
+  79: {
+    type: TILE_TYPES.GREEN,
+    delta: 5,
+    target: 84,
+    title: 'Морозный портал',
+    description: 'Древний портал переносит на 5 ходов вперёд (+5).',
+    creature: 'elf',
+    creatureOffset: { dx: 92, dy: -56 },
+    arrowDir: 'down',
+  },
+  88: {
+    type: TILE_TYPES.BLACK,
+    delta: 0,
+    skipTurn: true,
+    title: 'Ледяная Горгулья',
+    description: 'Чёрная клетка: горгулья сковывает путника — пропуск следующего хода.',
+    creature: 'gargoyle',
+    creatureOffset: { dx: 0, dy: -68 },
+  },
+  96: {
+    type: TILE_TYPES.RED,
+    delta: -7,
+    target: 89,
+    title: 'Огонь на Зимнем пастбище',
+    description: 'Дракон охраняет зимний замок и отбрасывает на 7 ходов назад (-7)!',
+    creature: 'dragon',
+    creatureOffset: { dx: 0, dy: -74, aimDx: 0, aimDy: 18 },
+    arrowDir: 'down',
+  },
+};
+
+export const WINTER_PASTURE_MAP_CONFIG = {
+  id: 'winter_pasture',
+  name: 'Зимнее пастбище',
+  isOfficial: true,
+  theme: 'frost',
+  totalTiles: 100,
+  specialTiles: WINTER_PASTURE_SPECIAL_TILES,
+};
+
+export const OFFICIAL_MAPS = {
+  official: OFFICIAL_MAP_CONFIG,
+  winter_pasture: WINTER_PASTURE_MAP_CONFIG,
+};
+
 export const EDITOR_PRESETS = {
   u_loop: {
     label: 'Большая петля (классика)',
@@ -260,6 +364,43 @@ function buildOfficialCenterlinePoints() {
     }
   }
 
+  return pts;
+}
+
+function buildWinterCenterlinePoints() {
+  const rows = [165, 325, 485, 645, 805];
+  const leftX = 180;
+  const rightX = 1420;
+  const pts = [];
+
+  for (let r = 0; r < rows.length; r++) {
+    const y = rows[r];
+    const goingRight = r % 2 === 0;
+    const xStart = goingRight ? leftX : rightX;
+    const xEnd = goingRight ? rightX : leftX;
+    const steps = 48;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const x = xStart + (xEnd - xStart) * t;
+      const wave = Math.sin(t * Math.PI) * (goingRight ? -10 : 10);
+      pts.push({ x, y: y + wave });
+    }
+    if (r < rows.length - 1) {
+      const nextY = rows[r + 1];
+      const cy = (y + nextY) / 2;
+      const ry = (nextY - y) / 2;
+      const rx = 85;
+      const arcSteps = 26;
+      for (let i = 1; i < arcSteps; i++) {
+        const a = (i / arcSteps) * Math.PI;
+        if (goingRight) {
+          pts.push({ x: rightX + Math.sin(a) * rx, y: cy - Math.cos(a) * ry });
+        } else {
+          pts.push({ x: leftX - Math.sin(a) * rx, y: cy - Math.cos(a) * ry });
+        }
+      }
+    }
+  }
   return pts;
 }
 
@@ -408,18 +549,27 @@ export function normalizeSpecialTile(index, raw, totalTiles) {
 }
 
 export function buildMapTiles(mapConfig = OFFICIAL_MAP_CONFIG) {
-  const isOfficial = mapConfig?.isOfficial || mapConfig?.id === 'official';
+  const isOfficial = Boolean(mapConfig?.isOfficial || OFFICIAL_MAPS[mapConfig?.id]);
+  const resolvedCfg =
+    mapConfig?.id && OFFICIAL_MAPS[mapConfig.id] ? OFFICIAL_MAPS[mapConfig.id] : mapConfig;
   const totalTiles = isOfficial
-    ? TOTAL_NUMBERED_TILES
-    : Math.max(20, Math.min(200, Number(mapConfig?.totalTiles) || 80));
+    ? resolvedCfg?.totalTiles || TOTAL_NUMBERED_TILES
+    : Math.max(20, Math.min(200, Number(resolvedCfg?.totalTiles) || 80));
   const finishIndex = totalTiles + 1;
 
-  const centerline = isOfficial
-    ? buildOfficialCenterlinePoints()
-    : buildSplineFromWaypoints(mapConfig?.waypoints || EDITOR_PRESETS.u_loop.waypoints);
+  let centerline;
+  if (resolvedCfg?.id === 'winter_pasture') {
+    centerline = buildWinterCenterlinePoints();
+  } else if (isOfficial) {
+    centerline = buildOfficialCenterlinePoints();
+  } else {
+    centerline = buildSplineFromWaypoints(
+      resolvedCfg?.waypoints || EDITOR_PRESETS.u_loop.waypoints
+    );
+  }
 
   const points = sampleEquidistant(centerline, finishIndex + 1);
-  const specialMap = mapConfig?.specialTiles || {};
+  const specialMap = resolvedCfg?.specialTiles || {};
 
   return points.map((pt, index) => {
     if (index === 0) {

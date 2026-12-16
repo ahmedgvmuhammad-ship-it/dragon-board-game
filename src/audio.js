@@ -1,16 +1,48 @@
 // Web Audio API synthesizer: calm medieval background music, wooden pawn knocks,
 // flight whoosh, and subtle unique sounds for all 10 fantasy creatures.
 
+const AUDIO_PREFS_KEY = 'dragon_audio_levels_v1';
+const MUSIC_GAINS = [0, 0.08, 0.16, 0.25, 0.36, 0.48];
+const SFX_GAINS = [0, 0.24, 0.45, 0.7, 0.88, 1.0];
+
 class SoundEngine {
   constructor() {
     this.ctx = null;
-    this.sfxMuted = false;
-    this.musicEnabled = true;
+    const saved = this.loadPrefs();
+    this.musicLevel = saved.musicLevel;
+    this.sfxLevel = saved.sfxLevel;
+    this.lastMusicLevel = this.musicLevel > 0 ? this.musicLevel : 3;
+    this.lastSfxLevel = this.sfxLevel > 0 ? this.sfxLevel : 3;
+    this.sfxMuted = this.sfxLevel === 0;
+    this.musicEnabled = this.musicLevel > 0;
     this.musicGain = null;
     this.sfxGain = null;
     this.musicTimer = null;
     this.melodyStep = 0;
     this.userInteracted = false;
+  }
+
+  loadPrefs() {
+    try {
+      const raw = localStorage.getItem(AUDIO_PREFS_KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        return {
+          musicLevel: Math.max(0, Math.min(5, Number(p.musicLevel ?? 3))),
+          sfxLevel: Math.max(0, Math.min(5, Number(p.sfxLevel ?? 3))),
+        };
+      }
+    } catch {}
+    return { musicLevel: 3, sfxLevel: 3 };
+  }
+
+  savePrefs() {
+    try {
+      localStorage.setItem(
+        AUDIO_PREFS_KEY,
+        JSON.stringify({ musicLevel: this.musicLevel, sfxLevel: this.sfxLevel })
+      );
+    } catch {}
   }
 
   ensureCtx() {
@@ -20,11 +52,11 @@ class SoundEngine {
       this.ctx = new AudioCtx();
 
       this.musicGain = this.ctx.createGain();
-      this.musicGain.gain.value = this.musicEnabled ? 0.24 : 0;
+      this.musicGain.gain.value = MUSIC_GAINS[this.musicLevel] || 0;
       this.musicGain.connect(this.ctx.destination);
 
       this.sfxGain = this.ctx.createGain();
-      this.sfxGain.gain.value = this.sfxMuted ? 0 : 0.72;
+      this.sfxGain.gain.value = SFX_GAINS[this.sfxLevel] || 0;
       this.sfxGain.connect(this.ctx.destination);
     }
 
@@ -42,25 +74,48 @@ class SoundEngine {
     }
   }
 
-  toggleMute() {
-    this.sfxMuted = !this.sfxMuted;
-    if (this.sfxGain && this.ctx) {
-      this.sfxGain.gain.setTargetAtTime(this.sfxMuted ? 0 : 0.72, this.ctx.currentTime, 0.04);
-    }
-    return this.sfxMuted;
-  }
+  setMusicLevel(level) {
+    const next = Math.max(0, Math.min(5, Number(level) || 0));
+    this.musicLevel = next;
+    if (next > 0) this.lastMusicLevel = next;
+    this.musicEnabled = next > 0;
+    this.savePrefs();
 
-  toggleMusic() {
-    this.musicEnabled = !this.musicEnabled;
     const ctx = this.ensureCtx();
     if (this.musicGain && ctx) {
-      this.musicGain.gain.setTargetAtTime(this.musicEnabled ? 0.24 : 0, ctx.currentTime, 0.18);
+      this.musicGain.gain.setTargetAtTime(MUSIC_GAINS[next], ctx.currentTime, 0.08);
     }
     if (this.musicEnabled) {
       this.startMusicLoop();
     } else {
       this.stopMusicLoop();
     }
+    return this.musicLevel;
+  }
+
+  setSfxLevel(level) {
+    const next = Math.max(0, Math.min(5, Number(level) || 0));
+    this.sfxLevel = next;
+    if (next > 0) this.lastSfxLevel = next;
+    this.sfxMuted = next === 0;
+    this.savePrefs();
+
+    const ctx = this.ensureCtx();
+    if (this.sfxGain && ctx) {
+      this.sfxGain.gain.setTargetAtTime(SFX_GAINS[next], ctx.currentTime, 0.04);
+    }
+    return this.sfxLevel;
+  }
+
+  toggleMute() {
+    const target = this.sfxLevel > 0 ? 0 : this.lastSfxLevel || 3;
+    this.setSfxLevel(target);
+    return this.sfxMuted;
+  }
+
+  toggleMusic() {
+    const target = this.musicLevel > 0 ? 0 : this.lastMusicLevel || 3;
+    this.setMusicLevel(target);
     return this.musicEnabled;
   }
 

@@ -42,6 +42,23 @@ SPECIAL_TILES = {
     83: {"type": "black", "delta": 0, "skipTurn": True, "title": "Взгляд Каменной Горгульи"},
 }
 
+WINTER_PASTURE_SPECIAL_TILES = {
+    11: {"type": "green", "delta": 6, "target": 17, "creature": "unicorn", "title": "Снежный Единорог"},
+    28: {"type": "red", "delta": -4, "target": 24, "creature": "wyvern", "title": "Метель Ледяной Виверны"},
+    39: {"type": "black", "delta": 0, "skipTurn": True, "creature": "spider", "title": "Ледяная паутина"},
+    49: {"type": "green", "delta": 6, "target": 55, "creature": "griffin", "title": "Крылья Северного Грифона"},
+    59: {"type": "cyan", "delta": 0, "extraTurn": True, "creature": "fairy", "title": "Зимняя Фея Времени (2× Ход)"},
+    70: {"type": "red", "delta": -6, "target": 64, "creature": "hydra", "title": "Ледяная Гидра"},
+    79: {"type": "green", "delta": 5, "target": 84, "creature": "elf", "title": "Морозный портал"},
+    88: {"type": "black", "delta": 0, "skipTurn": True, "creature": "gargoyle", "title": "Ледяная Горгулья"},
+    96: {"type": "red", "delta": -7, "target": 89, "creature": "dragon", "title": "Огонь на Зимнем пастбище"},
+}
+
+OFFICIAL_MAP_PRESETS = {
+    "official": (SPECIAL_TILES, FINISH_INDEX),
+    "winter_pasture": (WINTER_PASTURE_SPECIAL_TILES, 101),
+}
+
 ROOMS = {}
 ROOMS_LOCK = threading.Lock()
 
@@ -223,6 +240,7 @@ def public_room_view(room):
         "winnerId": room["winnerId"],
         "seq": room["seq"],
         "finishIndex": room["finishIndex"],
+        "mapId": room.get("mapId", "official"),
         "customMap": room["customMap"],
         "players": [
             {
@@ -460,15 +478,19 @@ class GameRequestHandler(SimpleHTTPRequestHandler):
             with ROOMS_LOCK:
                 cleanup_old_rooms()
                 custom_map_raw = body.get("customMap")
+                requested_map_id = str(body.get("mapId") or "official")
                 if custom_map_raw:
                     try:
                         custom_map, room_specials, finish_index = sanitize_custom_map(custom_map_raw)
+                        map_id = custom_map["id"]
                     except ValueError as err:
                         return self.send_json(HTTPStatus.BAD_REQUEST, {"error": str(err)})
                 else:
+                    if requested_map_id not in OFFICIAL_MAP_PRESETS:
+                        requested_map_id = "official"
                     custom_map = None
-                    room_specials = SPECIAL_TILES
-                    finish_index = FINISH_INDEX
+                    map_id = requested_map_id
+                    room_specials, finish_index = OFFICIAL_MAP_PRESETS[requested_map_id]
 
                 code = make_room_code()
                 dice_count = 1 if body.get("diceCount") == 1 else 2
@@ -501,6 +523,7 @@ class GameRequestHandler(SimpleHTTPRequestHandler):
                     "chatSeq": 0,
                     "finishIndex": finish_index,
                     "specialTiles": room_specials,
+                    "mapId": map_id,
                     "customMap": custom_map,
                     "updatedAt": time.time(),
                 }

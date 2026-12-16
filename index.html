@@ -53,8 +53,37 @@
           </div>
           <button id="btnHome" class="btn btn-secondary" type="button">🏠 Главная</button>
           <button id="btnRules" class="btn btn-secondary" type="button">📜 Правила</button>
-          <button id="btnMusic" class="btn btn-secondary" type="button">🎵 Музыка</button>
-          <button id="btnSound" class="btn btn-secondary" type="button">🔊 Звук</button>
+
+          <div class="volume-control-wrap" id="musicVolWrap">
+            <button id="btnMusic" class="btn btn-secondary" type="button">🎵 Музыка</button>
+            <div id="musicVolPopover" class="volume-popover" aria-label="Громкость музыки">
+              <div id="musicVolLabel" class="vol-label">Музыка: 3/5</div>
+              <div class="volume-capsule" data-channel="music">
+                <button class="vol-seg" data-level="5" type="button" title="5/5"></button>
+                <button class="vol-seg" data-level="4" type="button" title="4/5"></button>
+                <button class="vol-seg" data-level="3" type="button" title="3/5"></button>
+                <button class="vol-seg" data-level="2" type="button" title="2/5"></button>
+                <button class="vol-seg" data-level="1" type="button" title="1/5"></button>
+                <button class="vol-seg vol-seg-off" data-level="0" type="button" title="Выкл">Выкл</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="volume-control-wrap" id="sfxVolWrap">
+            <button id="btnSound" class="btn btn-secondary" type="button">🔊 Звук</button>
+            <div id="sfxVolPopover" class="volume-popover" aria-label="Громкость эффектов">
+              <div id="sfxVolLabel" class="vol-label">Звук: 3/5</div>
+              <div class="volume-capsule" data-channel="sfx">
+                <button class="vol-seg" data-level="5" type="button" title="5/5"></button>
+                <button class="vol-seg" data-level="4" type="button" title="4/5"></button>
+                <button class="vol-seg" data-level="3" type="button" title="3/5"></button>
+                <button class="vol-seg" data-level="2" type="button" title="2/5"></button>
+                <button class="vol-seg" data-level="1" type="button" title="1/5"></button>
+                <button class="vol-seg vol-seg-off" data-level="0" type="button" title="Выкл">Выкл</button>
+              </div>
+            </div>
+          </div>
+
           <button id="btnNewGame" class="btn btn-primary" type="button">⚔️ Новая игра</button>
 
           <div class="lang-bell-group">
@@ -81,19 +110,25 @@
             <span id="officialCardSubText" class="hub-card-sub">Классическая карта · 121 ход · Онлайн или с ботами</span>
           </button>
 
-          <button id="cardCreateMap" class="hub-card hub-card-create" type="button">
-            <span class="hub-plus">+</span>
-            <span id="createCardLabelText" class="hub-card-create-label">Создать свою карту</span>
+          <button id="cardWinterMap" class="hub-card hub-card-winter" type="button">
+            <span id="winterCardTitleText" class="hub-card-title hub-card-title-winter">❄️ Зимнее пастбище</span>
+            <span id="winterCardSubText" class="hub-card-sub">Ледяная долина · 101 ход · Онлайн или с ботами</span>
           </button>
         </div>
 
         <div class="saved-maps-section">
           <div class="saved-maps-header">
             <h3 id="myMapsHeadingText">🗺️ Мои карты (хранятся локально в браузере)</h3>
-            <label class="btn btn-secondary btn-import">
-              <span id="importFileLabelText">📂 Загрузить из файла</span>
-              <input id="importMapFileInput" type="file" accept=".json,.dragonmap" hidden />
-            </label>
+            <div class="saved-maps-actions-bar">
+              <div class="create-btn-tooltip-wrap">
+                <button id="cardCreateMap" class="btn btn-secondary btn-plus-icon" type="button" aria-label="Создать свою карту">+</button>
+                <span id="createCardTooltipText" class="plus-hover-tooltip">Создать свою карту</span>
+              </div>
+              <label class="btn btn-secondary btn-import">
+                <span id="importFileLabelText">📂 Загрузить из файла</span>
+                <input id="importMapFileInput" type="file" accept=".json,.dragonmap" hidden />
+              </label>
+            </div>
           </div>
           <div id="savedMapsList" class="saved-maps-grid"></div>
         </div>

@@ -1,7 +1,11 @@
 // Social features: i18n (EN/RU/UK), Top-left Profile (Friends + History),
 // Top-right Language & News/Polls Bell, Last-Played Header, and Right Persistent Chat Dock.
 
-import { OFFICIAL_MAP_CONFIG, getFinishIndex } from './boardData.js';
+import {
+  OFFICIAL_MAP_CONFIG,
+  WINTER_PASTURE_MAP_CONFIG,
+  getFinishIndex,
+} from './boardData.js';
 
 const LANG_KEY = 'dragon_lang_v1';
 const PROFILE_KEY = 'dragon_profile_v1';
@@ -28,7 +32,12 @@ export const TRANSLATIONS = {
     movesWord: 'ходов',
     officialTitle: 'Хроники Дракона',
     officialSub: 'Классическая карта · 121 ход · Онлайн или с ботами',
+    winterTitle: '❄️ Зимнее пастбище',
+    winterSub: 'Ледяная долина · 101 ход · Онлайн или с ботами',
     createMapLabel: 'Создать свою карту',
+    volMusicWord: 'Музыка',
+    volSfxWord: 'Звук',
+    volOffWord: 'выкл.',
     myMapsTitle: '🗺️ Мои карты (хранятся локально в браузере)',
     importFile: '📂 Загрузить из файла',
     tabWorld: 'Мировые',
@@ -74,7 +83,12 @@ export const TRANSLATIONS = {
     movesWord: 'moves',
     officialTitle: 'Dragon Chronicles',
     officialSub: 'Classic Map · 121 Moves · Online or vs Bots',
+    winterTitle: '❄️ Winter Pasture',
+    winterSub: 'Frost Valley · 101 Moves · Online or vs Bots',
     createMapLabel: 'Create Your Own Map',
+    volMusicWord: 'Music',
+    volSfxWord: 'Sound',
+    volOffWord: 'off',
     myMapsTitle: '🗺️ My Maps (stored locally in browser)',
     importFile: '📂 Load from file',
     tabWorld: 'World',
@@ -120,7 +134,12 @@ export const TRANSLATIONS = {
     movesWord: 'ходів',
     officialTitle: 'Хроніки Дракона',
     officialSub: 'Класична мапа · 121 хід · Онлайн або з ботами',
+    winterTitle: '❄️ Зимове пасовище',
+    winterSub: 'Крижана долина · 101 хід · Онлайн або з ботами',
     createMapLabel: 'Створити свою мапу',
+    volMusicWord: 'Музика',
+    volSfxWord: 'Звук',
+    volOffWord: 'вимк.',
     myMapsTitle: '🗺️ Мої мапи (зберігаються локально у браузері)',
     importFile: '📂 Завантажити з файлу',
     tabWorld: 'Світові',
@@ -501,7 +520,9 @@ export class SocialController {
     mapText('btnNewGame', 'btnNewGame');
     mapText('officialCardTitleText', 'officialTitle');
     mapText('officialCardSubText', 'officialSub');
-    mapText('createCardLabelText', 'createMapLabel');
+    mapText('winterCardTitleText', 'winterTitle');
+    mapText('winterCardSubText', 'winterSub');
+    mapText('createCardTooltipText', 'createMapLabel');
     mapText('myMapsHeadingText', 'myMapsTitle');
     mapText('importFileLabelText', 'importFile');
     mapText('dockTabWorld', 'tabWorld');
@@ -660,7 +681,11 @@ export class SocialController {
     this.elChallengeSub.textContent = `${this.t('inviteMapSub')} ${friend.name}`;
     this.elChallengeMapsList.innerHTML = '';
 
-    const allMaps = [OFFICIAL_MAP_CONFIG, ...(this.getSavedMaps?.() || [])];
+    const allMaps = [
+      OFFICIAL_MAP_CONFIG,
+      WINTER_PASTURE_MAP_CONFIG,
+      ...(this.getSavedMaps?.() || []),
+    ];
     allMaps.forEach((m) => {
       const btn = document.createElement('button');
       btn.type = 'button';
