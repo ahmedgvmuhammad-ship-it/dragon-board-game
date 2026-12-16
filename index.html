@@ -21,13 +21,40 @@
             <span>Комната: <strong id="roomCodeBadge"></strong></span>
             <button id="btnCopyRoomTop" class="btn-mini" type="button">📋 Ссылка</button>
           </div>
+          <button id="btnHome" class="btn btn-secondary" type="button">🏠 Главная</button>
           <button id="btnRules" class="btn btn-secondary" type="button">📜 Правила</button>
           <button id="btnSound" class="btn btn-secondary" type="button">🔊 Звук</button>
           <button id="btnNewGame" class="btn btn-primary" type="button">⚔️ Новая игра</button>
         </div>
       </header>
 
-      <main class="workspace">
+      <!-- Home Hub Screen -->
+      <section id="homeScreen" class="home-screen">
+        <div class="home-hub">
+          <button id="cardOfficialMap" class="hub-card hub-card-official" type="button">
+            <span class="hub-card-title">Хроники Дракона</span>
+            <span class="hub-card-sub">Классическая карта · 121 ход · Онлайн или с ботами</span>
+          </button>
+
+          <button id="cardCreateMap" class="hub-card hub-card-create" type="button">
+            <span class="hub-plus">+</span>
+            <span class="hub-card-create-label">Создать свою карту</span>
+          </button>
+        </div>
+
+        <div class="saved-maps-section">
+          <div class="saved-maps-header">
+            <h3>🗺️ Мои карты (хранятся локально в браузере)</h3>
+            <label class="btn btn-secondary btn-import">
+              📂 Загрузить из файла
+              <input id="importMapFileInput" type="file" accept=".json,.dragonmap" hidden />
+            </label>
+          </div>
+          <div id="savedMapsList" class="saved-maps-grid"></div>
+        </div>
+      </section>
+
+      <main id="gameWorkspace" class="workspace hidden">
         <section class="board-stage">
           <div class="board-frame">
             <canvas id="boardCanvas" width="1600" height="960"></canvas>
@@ -35,7 +62,7 @@
           </div>
         </section>
 
-        <aside class="hud-panel">
+        <aside id="hudPanel" class="hud-panel">
           <div class="card turn-card">
             <div class="card-header">
               <span>Текущий ход</span>
@@ -123,15 +150,123 @@
             <ul id="eventLog" class="event-log"></ul>
           </div>
         </aside>
+
+        <!-- Map Editor Sidebar (shown instead of hudPanel when editing) -->
+        <aside id="editorPanel" class="hud-panel hidden">
+          <div class="card">
+            <div class="card-header">
+              <span>🛠️ Редактор карты</span>
+              <span id="editorSizeBadge" class="badge">~4 КБ</span>
+            </div>
+
+            <div class="form-group">
+              <label for="editorMapName">Название карты</label>
+              <input id="editorMapName" type="text" value="Моя карта" maxlength="32" />
+            </div>
+
+            <div class="form-group">
+              <label for="editorThemeSelect">Фон и атмосфера</label>
+              <select id="editorThemeSelect">
+                <option value="meadow">Королевский луг</option>
+                <option value="volcano">Огненные скалы</option>
+                <option value="frost">Ледяная долина</option>
+                <option value="forest">Эльфийский лес</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="editorTileCountRange">
+                Количество клеток: <strong id="editorTileCountVal">80</strong>
+              </label>
+              <input id="editorTileCountRange" type="range" min="25" max="160" value="80" />
+            </div>
+
+            <div class="mode-tabs">
+              <button id="edToolRoute" class="mode-tab active" type="button">✏️ Тропа</button>
+              <button id="edToolTiles" class="mode-tab" type="button">🎨 Клетки</button>
+            </div>
+
+            <div id="edRouteControls">
+              <p class="editor-hint">
+                Кликай по карте, чтобы проложить путь, или перетаскивай белые точки маршрута мышью.
+              </p>
+              <div class="editor-btn-row">
+                <button id="btnEdUndoPt" class="btn btn-secondary btn-sm" type="button">↩️ Убрать точку</button>
+                <button id="btnEdClearPts" class="btn btn-secondary btn-sm" type="button">🗑️ Очистить</button>
+              </div>
+              <div class="form-group" style="margin-top:8px;">
+                <label for="edPresetSelect">Быстрый шаблон пути</label>
+                <div class="join-code-row">
+                  <select id="edPresetSelect">
+                    <option value="u_loop">Большая петля</option>
+                    <option value="snake">Змейка</option>
+                    <option value="spiral">Спираль</option>
+                  </select>
+                  <button id="btnApplyPreset" class="btn btn-secondary btn-sm" type="button">Применить</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="edTileControls" class="hidden">
+              <p id="edSelectedTileHint" class="editor-hint">
+                Кликни по любой пронумерованной клетке (1..N) на карте, чтобы настроить её.
+              </p>
+              <div id="edTileInspector" class="hidden">
+                <div class="form-group">
+                  <label>Клетка #<strong id="edInspIdx">1</strong></label>
+                  <select id="edTileTypeSelect">
+                    <option value="normal">Обычная клетка</option>
+                    <option value="green">Зелёная (+ вперёд)</option>
+                    <option value="red">Красная (− назад)</option>
+                    <option value="cyan">Голубая (2× ход)</option>
+                    <option value="black">Чёрная (пропуск хода)</option>
+                  </select>
+                </div>
+
+                <div id="edDeltaGroup" class="form-group hidden">
+                  <label for="edDeltaInput">Сдвиг (шагов): <strong id="edDeltaVal">4</strong></label>
+                  <input id="edDeltaInput" type="range" min="1" max="15" value="4" />
+                </div>
+
+                <div id="edCreatureGroup" class="form-group hidden">
+                  <label for="edCreatureSelect">Существо</label>
+                  <select id="edCreatureSelect"></select>
+                </div>
+
+                <div id="edArrowDirGroup" class="form-group hidden">
+                  <label for="edArrowDirSelect">Изгиб стрелки</label>
+                  <select id="edArrowDirSelect">
+                    <option value="right">Вправо ▶</option>
+                    <option value="left">◀ Влево</option>
+                    <option value="up">▲ Вверх</option>
+                    <option value="down">▼ Вниз</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span>Сохранение и запуск</span>
+            </div>
+            <div class="editor-actions-col">
+              <button id="btnSaveCustomMap" class="btn btn-secondary" type="button">💾 Сохранить в браузер</button>
+              <button id="btnExportCustomMap" class="btn btn-secondary" type="button">📥 Скачать файл (.json)</button>
+              <button id="btnPlayCustomMap" class="btn btn-roll" type="button">🎮 Играть на этой карте</button>
+            </div>
+            <div id="editorSaveFeedback" class="copy-feedback hidden"></div>
+          </div>
+        </aside>
       </main>
     </div>
 
     <!-- Setup Modal -->
-    <div id="setupModal" class="modal-backdrop">
+    <div id="setupModal" class="modal-backdrop hidden">
       <div class="modal-card">
         <h2>⚔️ Подготовка к походу</h2>
         <p class="modal-desc">
-          Доберитесь от деревни <strong>START</strong> до замка <strong>FINISH</strong> через <strong>120</strong> пронумерованных клеток!
+          Карта: <strong id="setupMapNameLabel">Хроники Дракона</strong> · Ходов до финиша: <strong id="setupMapTilesLabel">121</strong>
         </p>
 
         <div class="mode-tabs">

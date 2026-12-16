@@ -22,6 +22,8 @@ PORT = int(os.environ.get("PORT", "8765"))
 
 FINISH_INDEX = 121
 MAX_PLAYERS = 4
+ALLOWED_THEMES = {"meadow", "volcano", "frost", "forest"}
+MAX_CUSTOM_MAP_BYTES = 65536
 
 HERO_COLORS = ["#eab308", "#8b5cf6", "#10b981", "#f43f5e"]
 DEFAULT_NAMES = ["Рыцарь", "Драконий Маг", "Эльф-Следопыт", "Алый Паладин"]
@@ -60,6 +62,96 @@ def cleanup_old_rooms():
         ROOMS.pop(k, None)
 
 
+def sanitize_custom_map(raw):
+    """Validate and normalize a user-created map so it stays lightweight and safe."""
+    if not isinstance(raw, dict):
+        return None
+    if len(json.dumps(raw, ensure_ascii=False).encode("utf-8")) > MAX_CUSTOM_MAP_BYTES:
+        raise ValueError("Файл карты слишком большой (лимит 64 КБ)")
+
+    total_tiles = int(raw.get("totalTiles", 80))
+    total_tiles = max(20, min(200, total_tiles))
+
+    raw_wps = raw.get("waypoints")
+    if not isinstance(raw_wps, list) or len(raw_wps) < 2:
+        raise ValueError("На карте должно быть минимум 2 точки маршрута")
+    waypoints = []
+    for pt in raw_wps[:60]:
+        if not isinstance(pt, dict):
+            continue
+        x = max(50, min(1550, int(round(float(pt.get("x", 800))))))
+        y = max(70, min(900, int(round(float(pt.get("y", 480))))))
+        waypoints.append({"x": x, "y": y})
+    if len(waypoints) < 2:
+        raise ValueError("Некорректные точки маршрута")
+
+    theme = str(raw.get("theme", "meadow"))
+    if theme not in ALLOWED_THEMES:
+        theme = "meadow"
+
+    name = str(raw.get("name") or "Своя карта").strip()[:32] or "Своя карта"
+
+    clean_specials = {}
+    raw_specials = raw.get("specialTiles") or {}
+    if isinstance(raw_specials, dict):
+        for k, v in raw_specials.items():
+            try:
+                idx = int(k)
+            except (TypeError, ValueError):
+                continue
+            if idx < 1 or idx > total_tiles or not isinstance(v, dict):
+                continue
+            t = v.get("type")
+            if t == "green":
+                delta = max(1, min(total_tiles - idx, abs(int(v.get("delta", 3)))))
+                clean_specials[idx] = {
+                    "type": "green",
+                    "delta": delta,
+                    "target": idx + delta,
+                    "creature": str(v.get("creature", "griffin")),
+                    "arrowDir": str(v.get("arrowDir", "right")),
+                    "title": f"Бонус (+{delta})",
+                }
+            elif t == "red":
+                mag = max(1, min(idx - 1, abs(int(v.get("delta", 4)))))
+                clean_specials[idx] = {
+                    "type": "red",
+                    "delta": -mag,
+                    "target": idx - mag,
+                    "creature": str(v.get("creature", "dragon")),
+                    "arrowDir": str(v.get("arrowDir", "left")),
+                    "title": f"Опасность (-{mag})",
+                }
+            elif t == "cyan":
+                clean_specials[idx] = {
+                    "type": "cyan",
+                    "delta": 0,
+                    "extraTurn": True,
+                    "creature": "fairy",
+                    "title": "Фея Времени (2× Ход)",
+                }
+            elif t == "black":
+                creature = "gargoyle" if v.get("creature") == "gargoyle" else "spider"
+                clean_specials[idx] = {
+                    "type": "black",
+                    "delta": 0,
+                    "skipTurn": True,
+                    "creature": creature,
+                    "title": "Ловушка (Пропуск хода)",
+                }
+
+    client_map = {
+        "version": 1,
+        "id": str(raw.get("id") or "custom"),
+        "name": name,
+        "theme": theme,
+        "totalTiles": total_tiles,
+        "waypoints": waypoints,
+        "specialTiles": {str(k): val for k, val in clean_specials.items()},
+    }
+    return client_map, clean_specials, total_tiles + 1
+
+
 def public_room_view(room):
     return {
         "code": room["code"],
@@ -70,6 +162,8 @@ def public_room_view(room):
         "round": room["round"],
         "winnerId": room["winnerId"],
         "seq": room["seq"],
+        "finishIndex": room["finishIndex"],
+        "customMap": room["customMap"],
         "players": [
             {
                 "id": p["id"],
@@ -117,15 +211,18 @@ def apply_turn(room, player):
     total_roll = sum(dice)
     player["turnsTaken"] += 1
 
+    finish_index = room["finishIndex"]
+    special_tiles = room["specialTiles"]
+
     from_index = player["index"]
-    landed_index = min(FINISH_INDEX, from_index + total_roll)
+    landed_index = min(finish_index, from_index + total_roll)
     final_index = landed_index
     extra_turn = False
-    won = landed_index >= FINISH_INDEX
+    won = landed_index >= finish_index
     special_info = None
 
-    if not won and landed_index in SPECIAL_TILES:
-        sp = SPECIAL_TILES[landed_index]
+    if not won and landed_index in special_tiles:
+        sp = special_tiles[landed_index]
         special_info = dict(sp)
         if sp["type"] == "green":
             player["boostsHit"] += 1
@@ -226,6 +323,17 @@ class GameRequestHandler(SimpleHTTPRequestHandler):
         if parts == ["api", "rooms"]:
             with ROOMS_LOCK:
                 cleanup_old_rooms()
+                custom_map_raw = body.get("customMap")
+                if custom_map_raw:
+                    try:
+                        custom_map, room_specials, finish_index = sanitize_custom_map(custom_map_raw)
+                    except ValueError as err:
+                        return self.send_json(HTTPStatus.BAD_REQUEST, {"error": str(err)})
+                else:
+                    custom_map = None
+                    room_specials = SPECIAL_TILES
+                    finish_index = FINISH_INDEX
+
                 code = make_room_code()
                 dice_count = 1 if body.get("diceCount") == 1 else 2
                 host_name = str(body.get("name") or DEFAULT_NAMES[0]).strip()[:18] or DEFAULT_NAMES[0]
@@ -255,6 +363,9 @@ class GameRequestHandler(SimpleHTTPRequestHandler):
                     "events": [],
                     "chat": [],
                     "chatSeq": 0,
+                    "finishIndex": finish_index,
+                    "specialTiles": room_specials,
+                    "customMap": custom_map,
                     "updatedAt": time.time(),
                 }
                 ROOMS[code] = room

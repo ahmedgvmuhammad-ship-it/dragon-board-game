@@ -1,6 +1,6 @@
 // Canvas2D board, path, jump arrows, tiles, player tokens, and floating VFX renderer.
 
-import { BOARD_WIDTH, BOARD_HEIGHT, TILE_TYPES } from './boardData.js';
+import { BOARD_WIDTH, BOARD_HEIGHT, MAP_THEMES, TILE_TYPES } from './boardData.js';
 import { drawAllCreatures } from './creatures.js';
 
 export const TILE_RADIUS = 18.5;
@@ -23,45 +23,118 @@ export class BoardRenderer {
     ctx.save();
     ctx.clearRect(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
 
-    // 1. Medieval fantasy parchment backdrop
-    if (this.backdropLoaded) {
-      ctx.drawImage(this.backdrop, 0, 0, BOARD_WIDTH, BOARD_HEIGHT);
-      // Slight warm parchment veil in the center to keep 120 tiles crisp
-      ctx.fillStyle = 'rgba(247, 238, 215, 0.16)';
-      ctx.fillRect(55, 55, BOARD_WIDTH - 110, BOARD_HEIGHT - 110);
-    } else {
-      const grad = ctx.createLinearGradient(0, 0, 0, BOARD_HEIGHT);
-      grad.addColorStop(0, '#e8dcc0');
-      grad.addColorStop(1, '#d4c39b');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
-    }
+    // 1. Medieval fantasy backdrop by theme
+    const themeId = state.mapTheme || 'meadow';
+    this.drawThemeBackdrop(ctx, themeId);
 
     const { tiles, players, hoveredTileIndex, activePlayerIndex, effects } = state;
 
     // 2. Winding stone-and-gold medieval road ribbon
-    this.drawRoadTrack(ctx, tiles);
+    this.drawRoadTrack(ctx, tiles, themeId);
 
-    // 3. Curved jump arrows (Green +2..+4 and Red -3..-5)
+    // 3. Curved jump arrows
     this.drawJumpArrows(ctx, tiles, timeSec);
 
-    // 4. Creatures & Guardians (Dragons, Hydra, Wyvern, Griffin, Unicorn, Fairy, Spider, Gargoyle, Phoenix, Elf)
+    // 4. Creatures & Guardians
     drawAllCreatures(ctx, tiles, timeSec);
 
-    // 5. All 122 tiles (START, 1..120, FINISH)
+    // 5. All tiles (START, 1..N, FINISH)
     this.drawTiles(ctx, tiles, hoveredTileIndex, timeSec);
 
     // 6. Player Tokens
-    this.drawPlayers(ctx, tiles, players, activePlayerIndex, timeSec);
+    if (players && players.length > 0) {
+      this.drawPlayers(ctx, tiles, players, activePlayerIndex, timeSec);
+    }
 
-    // 7. Floating event callouts / particles
-    this.drawFloatingEffects(ctx, effects);
+    // 7. Optional editor waypoint handles
+    if (state.editorWaypoints) {
+      this.drawEditorOverlay(ctx, state.editorWaypoints, state.selectedWaypointIdx);
+    }
+
+    // 8. Floating event callouts / particles
+    if (effects) {
+      this.drawFloatingEffects(ctx, effects);
+    }
 
     ctx.restore();
   }
 
-  drawRoadTrack(ctx, tiles) {
+  drawThemeBackdrop(ctx, themeId) {
+    if (themeId === 'meadow' && this.backdropLoaded) {
+      ctx.drawImage(this.backdrop, 0, 0, BOARD_WIDTH, BOARD_HEIGHT);
+      ctx.fillStyle = 'rgba(247, 238, 215, 0.16)';
+      ctx.fillRect(55, 55, BOARD_WIDTH - 110, BOARD_HEIGHT - 110);
+      return;
+    }
+
+    const palettes = {
+      meadow: ['#efe4c8', '#d7c59d', '#7c5832', '#658354'],
+      volcano: ['#3a1812', '#5c2317', '#b45309', '#991b1b'],
+      frost: ['#dbeafe', '#bfdbfe', '#1e3a5f', '#60a5fa'],
+      forest: ['#d8f3dc', '#b7e4c7', '#1b4332', '#40916c'],
+    };
+    const [topCol, botCol, borderCol, accentCol] = palettes[themeId] || palettes.meadow;
+
+    const grad = ctx.createLinearGradient(0, 0, 0, BOARD_HEIGHT);
+    grad.addColorStop(0, topCol);
+    grad.addColorStop(1, botCol);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
+
+    // Subtle medieval hills / terrain silhouettes
+    ctx.save();
+    ctx.globalAlpha = themeId === 'volcano' ? 0.35 : 0.25;
+    ctx.fillStyle = accentCol;
+    ctx.beginPath();
+    ctx.moveTo(0, 260);
+    ctx.quadraticCurveTo(320, 140, 740, 230);
+    ctx.quadraticCurveTo(1180, 130, BOARD_WIDTH, 240);
+    ctx.lineTo(BOARD_WIDTH, 0);
+    ctx.lineTo(0, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Ornate double border matching classic board look
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = borderCol;
+    ctx.lineWidth = 18;
+    ctx.strokeRect(20, 20, BOARD_WIDTH - 40, BOARD_HEIGHT - 40);
+    ctx.strokeStyle = '#eab308';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(36, 36, BOARD_WIDTH - 72, BOARD_HEIGHT - 72);
+    ctx.restore();
+  }
+
+  drawEditorOverlay(ctx, waypoints, selectedIdx) {
+    if (!waypoints || waypoints.length === 0) return;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.75)';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([7, 7]);
+    ctx.beginPath();
+    waypoints.forEach((p, idx) => {
+      if (idx === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    waypoints.forEach((p, idx) => {
+      const isSelected = idx === selectedIdx;
+      ctx.fillStyle = idx === 0 ? '#84cc16' : idx === waypoints.length - 1 ? '#f59e0b' : '#fffbeb';
+      ctx.strokeStyle = isSelected ? '#ef4444' : '#78350f';
+      ctx.lineWidth = isSelected ? 3.5 : 2.2;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, isSelected ? 11 : 8.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  drawRoadTrack(ctx, tiles, themeId = 'meadow') {
     if (tiles.length < 2) return;
+    const theme = MAP_THEMES[themeId] || MAP_THEMES.meadow;
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -83,20 +156,20 @@ export class BoardRenderer {
     ctx.stroke();
     ctx.restore();
 
-    // Outer dark bronze/stone border
-    ctx.strokeStyle = '#6b4423';
+    // Outer bronze/stone border
+    ctx.strokeStyle = theme.roadBorder;
     ctx.lineWidth = 48;
     tracePath();
     ctx.stroke();
 
-    // Warm golden-sand medieval road surface
-    ctx.strokeStyle = '#f3ddb0';
+    // Road surface
+    ctx.strokeStyle = theme.roadFill;
     ctx.lineWidth = 41;
     tracePath();
     ctx.stroke();
 
     // Inner road highlight stripe
-    ctx.strokeStyle = 'rgba(255, 250, 232, 0.55)';
+    ctx.strokeStyle = 'rgba(255, 250, 232, 0.45)';
     ctx.lineWidth = 28;
     tracePath();
     ctx.stroke();
@@ -116,9 +189,29 @@ export class BoardRenderer {
       if (!dest) return;
 
       const isGreen = tile.type === TILE_TYPES.GREEN;
-      const bow = tile.arrowDir === 'left' ? -62 : 62;
-      const midX = tile.arrowCtrl ? tile.arrowCtrl.x : (tile.x + dest.x) / 2 + bow;
-      const midY = tile.arrowCtrl ? tile.arrowCtrl.y : (tile.y + dest.y) / 2;
+      let midX;
+      let midY;
+      if (tile.arrowCtrl) {
+        midX = tile.arrowCtrl.x;
+        midY = tile.arrowCtrl.y;
+      } else {
+        const dx = dest.x - tile.x;
+        const dy = dest.y - tile.y;
+        const len = Math.hypot(dx, dy) || 1;
+        // Perpendicular outward bow works for any route angle in custom maps too
+        if (tile.arrowDir === 'up' || tile.arrowDir === 'down') {
+          midX = (tile.x + dest.x) / 2;
+          midY = (tile.y + dest.y) / 2 + (tile.arrowDir === 'up' ? -64 : 64);
+        } else if (Math.abs(dx) > Math.abs(dy) * 1.4) {
+          const sign = tile.arrowDir === 'left' ? -1 : 1;
+          midX = (tile.x + dest.x) / 2 + (-dy / len) * 64 * sign;
+          midY = (tile.y + dest.y) / 2 + (dx / len) * 64 * sign;
+        } else {
+          const bow = tile.arrowDir === 'left' ? -62 : 62;
+          midX = (tile.x + dest.x) / 2 + bow;
+          midY = (tile.y + dest.y) / 2;
+        }
+      }
 
       ctx.save();
       // Outer dark stroke for clarity

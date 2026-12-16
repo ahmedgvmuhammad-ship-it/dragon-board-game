@@ -1,28 +1,41 @@
-// Board geometry (1600x960 logical canvas) and medieval-fantasy tile definitions.
-// Path runs from START (top-right, index 0) through 120 numbered tiles (1..120)
-// to FINISH (top-left, index 121) = 121 moves (>= 120 moves).
+// Board geometry (1600x960 logical canvas), official map config, and custom map builder.
 
 export const BOARD_WIDTH = 1600;
 export const BOARD_HEIGHT = 960;
 export const TOTAL_NUMBERED_TILES = 120;
-export const FINISH_INDEX = 121; // 0 = START, 1..120 = numbered, 121 = FINISH
+export const FINISH_INDEX = 121;
 
 export const TILE_TYPES = {
   START: 'start',
   FINISH: 'finish',
   NORMAL: 'normal',
-  GREEN: 'green',   // +2 to +4 spaces forward
-  RED: 'red',       // -3 to -5 spaces backward (dragons & monsters)
+  GREEN: 'green',   // Jump forward
+  RED: 'red',       // Jump backward (dragons & monsters)
   CYAN: 'cyan',     // 2x turn: roll dice again immediately
-  BLACK: 'black',   // White numbers, skip next turn
+  BLACK: 'black',   // White digits, skip next turn
 };
 
-// Special tile rules:
-// - 4 green tiles (+4..+8 forward)
-// - 3 red tiles (-4..-7 backward, guarded by dragons / fierce beasts)
-// - 1 cyan tile (2x roll again)
-// - 2 black tiles (white digits, skip next turn)
-export const SPECIAL_TILES = {
+export const MAP_THEMES = {
+  meadow: { id: 'meadow', label: 'Королевский луг', roadBorder: '#6b4423', roadFill: '#f3ddb0' },
+  volcano: { id: 'volcano', label: 'Огненные скалы', roadBorder: '#451a03', roadFill: '#d6b48a' },
+  frost: { id: 'frost', label: 'Ледяная долина', roadBorder: '#1e3a5f', roadFill: '#dbeafe' },
+  forest: { id: 'forest', label: 'Эльфийский лес', roadBorder: '#1b4332', roadFill: '#d8f3dc' },
+};
+
+export const CREATURE_CATALOG = {
+  dragon: { id: 'dragon', label: 'Огненный Дракон', kind: 'red' },
+  wyvern: { id: 'wyvern', label: 'Ледяная Виверна', kind: 'red' },
+  hydra: { id: 'hydra', label: 'Трёхглавая Гидра', kind: 'red' },
+  griffin: { id: 'griffin', label: 'Грифон', kind: 'green' },
+  unicorn: { id: 'unicorn', label: 'Единорог', kind: 'green' },
+  elf: { id: 'elf', label: 'Эльфийский портал', kind: 'green' },
+  phoenix: { id: 'phoenix', label: 'Феникс', kind: 'green' },
+  fairy: { id: 'fairy', label: 'Фея Времени', kind: 'cyan' },
+  spider: { id: 'spider', label: 'Теневой Паук', kind: 'black' },
+  gargoyle: { id: 'gargoyle', label: 'Каменная Горгулья', kind: 'black' },
+};
+
+export const OFFICIAL_SPECIAL_TILES = {
   11: {
     type: TILE_TYPES.GREEN,
     delta: 6,
@@ -30,6 +43,7 @@ export const SPECIAL_TILES = {
     title: 'Попутный ветер Грифона',
     description: 'Дружелюбный грифон переносит вас на 6 ходов вперёд (+6).',
     creature: 'griffin',
+    creatureOffset: { dx: -104, dy: 28 },
     arrowDir: 'right',
     arrowCtrl: { x: 1545, y: 835 },
   },
@@ -40,6 +54,7 @@ export const SPECIAL_TILES = {
     title: 'Тропа Единорога',
     description: 'Серебряный единорог ускоряет путь на 4 хода вперёд (+4).',
     creature: 'unicorn',
+    creatureOffset: { dx: 112, dy: -45 },
     arrowDir: 'left',
   },
   72: {
@@ -49,6 +64,7 @@ export const SPECIAL_TILES = {
     title: 'Эльфийский портал',
     description: 'Магия лесных эльфов переносит вас на 8 ходов вперёд (+8).',
     creature: 'elf',
+    creatureOffset: { dx: 132, dy: 18 },
     arrowDir: 'right',
     arrowCtrl: { x: 780, y: 310 },
   },
@@ -59,6 +75,7 @@ export const SPECIAL_TILES = {
     title: 'Крылья Феникса',
     description: 'Огненный феникс возносит героя на 4 хода вперёд (+4).',
     creature: 'phoenix',
+    creatureOffset: { dx: -105, dy: -8 },
     arrowDir: 'right',
   },
 
@@ -69,6 +86,7 @@ export const SPECIAL_TILES = {
     title: 'Дыхание Ледяной Виверны',
     description: 'Виверна сдувает героя ледяным вихрем на 4 хода назад (-4).',
     creature: 'wyvern',
+    creatureOffset: { dx: 115, dy: -8, aimDx: 18, aimDy: 0 },
     arrowDir: 'left',
   },
   53: {
@@ -78,6 +96,7 @@ export const SPECIAL_TILES = {
     title: 'Засада Трёхглавой Гидры',
     description: 'Свирепая гидра отбрасывает путника на 5 ходов назад (-5).',
     creature: 'hydra',
+    creatureOffset: { dx: -132, dy: -10 },
     arrowDir: 'right',
   },
   114: {
@@ -87,6 +106,7 @@ export const SPECIAL_TILES = {
     title: 'Пламя Древнего Дракона',
     description: 'Огненный дракон преграждает путь к замку и отбрасывает на 7 ходов назад (-7)!',
     creature: 'dragon',
+    creatureOffset: { dx: 118, dy: 8, aimDx: 18, aimDy: 0 },
     arrowDir: 'left',
     arrowCtrl: { x: 48, y: 660 },
   },
@@ -98,6 +118,7 @@ export const SPECIAL_TILES = {
     title: 'Часы Феи Времени (2× Ход)',
     description: 'Голубая клетка времени! Вы получаете 2× ход — бросайте кубики ещё раз!',
     creature: 'fairy',
+    creatureOffset: { dx: 0, dy: -68 },
   },
 
   46: {
@@ -107,6 +128,7 @@ export const SPECIAL_TILES = {
     title: 'Паутина Теневого Паука',
     description: 'Чёрная клетка ловушки: гигантский паук опутывает вас — пропуск следующего хода.',
     creature: 'spider',
+    creatureOffset: { dx: 115, dy: 0 },
   },
   83: {
     type: TILE_TYPES.BLACK,
@@ -115,16 +137,70 @@ export const SPECIAL_TILES = {
     title: 'Взгляд Каменной Горгульи',
     description: 'Чёрная клетка проклятия: магия горгульи сковывает героя — пропуск следующего хода.',
     creature: 'gargoyle',
+    creatureOffset: { dx: 0, dy: 72 },
   },
 };
 
-/**
- * Build a smooth 6-column serpentine path starting at top-right (START)
- * and ending at top-left (FINISH), sampled at equal arc-length intervals.
- */
-function buildCenterlinePoints() {
-  // Columns from right (col 0) to left (col 5), framed inside the ornate border.
-  // Wider gap between col 2 (970) and col 3 (630) creates the central Dragon Valley.
+// Keep legacy export name for compatibility
+export const SPECIAL_TILES = OFFICIAL_SPECIAL_TILES;
+
+export const OFFICIAL_MAP_CONFIG = {
+  id: 'official',
+  name: 'Хроники Дракона',
+  isOfficial: true,
+  theme: 'meadow',
+  totalTiles: TOTAL_NUMBERED_TILES,
+  specialTiles: OFFICIAL_SPECIAL_TILES,
+};
+
+export const EDITOR_PRESETS = {
+  u_loop: {
+    label: 'Большая петля (классика)',
+    waypoints: [
+      { x: 1420, y: 190 },
+      { x: 1320, y: 420 },
+      { x: 1220, y: 680 },
+      { x: 960, y: 805 },
+      { x: 640, y: 805 },
+      { x: 370, y: 680 },
+      { x: 260, y: 420 },
+      { x: 175, y: 190 },
+    ],
+  },
+  snake: {
+    label: 'Королевская змейка',
+    waypoints: [
+      { x: 1430, y: 185 },
+      { x: 1430, y: 760 },
+      { x: 1120, y: 760 },
+      { x: 1120, y: 215 },
+      { x: 800, y: 215 },
+      { x: 800, y: 760 },
+      { x: 480, y: 760 },
+      { x: 480, y: 215 },
+      { x: 170, y: 215 },
+      { x: 170, y: 740 },
+      { x: 170, y: 185 },
+    ],
+  },
+  spiral: {
+    label: 'Спираль к замку',
+    waypoints: [
+      { x: 1440, y: 190 },
+      { x: 1440, y: 810 },
+      { x: 160, y: 810 },
+      { x: 160, y: 190 },
+      { x: 1210, y: 190 },
+      { x: 1210, y: 640 },
+      { x: 390, y: 640 },
+      { x: 390, y: 340 },
+      { x: 960, y: 340 },
+      { x: 800, y: 490 },
+    ],
+  },
+};
+
+function buildOfficialCenterlinePoints() {
   const cols = [1450, 1210, 970, 630, 390, 150];
   const topY = 240;
   const botY = 735;
@@ -139,7 +215,6 @@ function buildCenterlinePoints() {
     }
   };
 
-  // Start straight vertical segment in col 0 from startY down to botY
   const stepsStraight = 40;
   for (let i = 0; i <= stepsStraight; i++) {
     const t = i / stepsStraight;
@@ -152,18 +227,16 @@ function buildCenterlinePoints() {
     const x1 = cols[c];
     const x2 = cols[c + 1];
     const cx = (x1 + x2) / 2;
-    const rx = (x1 - x2) / 2; // positive since x1 > x2
-    const goingDown = c % 2 === 0; // col 0 went down, so turn at bottom
+    const rx = (x1 - x2) / 2;
+    const goingDown = c % 2 === 0;
 
     if (goingDown) {
-      // Semicircle at bottom: angle 0 -> PI (clockwise downward bulge)
       const ry = Math.min(115, rx * 0.85);
       const arcSteps = 44;
       for (let i = 1; i <= arcSteps; i++) {
         const a = (i / arcSteps) * Math.PI;
         pushPoint(cx + Math.cos(a) * rx, botY + Math.sin(a) * ry);
       }
-      // Go UP along col c+1
       const targetTop = c + 1 === cols.length - 1 ? finishY : topY;
       for (let i = 1; i <= stepsStraight; i++) {
         const t = i / stepsStraight;
@@ -172,14 +245,12 @@ function buildCenterlinePoints() {
         pushPoint(x2 + wave, y);
       }
     } else {
-      // Semicircle at top: angle 0 -> -PI (upward bulge)
       const ry = Math.min(110, rx * 0.82);
       const arcSteps = 44;
       for (let i = 1; i <= arcSteps; i++) {
         const a = -(i / arcSteps) * Math.PI;
         pushPoint(cx + Math.cos(a) * rx, topY + Math.sin(a) * ry);
       }
-      // Go DOWN along col c+1
       for (let i = 1; i <= stepsStraight; i++) {
         const t = i / stepsStraight;
         const y = topY + (botY - topY) * t;
@@ -192,7 +263,49 @@ function buildCenterlinePoints() {
   return pts;
 }
 
+/**
+ * Smooth a polyline of control waypoints using Catmull-Rom spline interpolation.
+ */
+function buildSplineFromWaypoints(waypoints) {
+  if (!waypoints || waypoints.length < 2) return waypoints || [];
+  if (waypoints.length === 2) return waypoints;
+
+  const pts = [];
+  const substeps = 20;
+  for (let i = 0; i < waypoints.length - 1; i++) {
+    const p0 = waypoints[Math.max(0, i - 1)];
+    const p1 = waypoints[i];
+    const p2 = waypoints[i + 1];
+    const p3 = waypoints[Math.min(waypoints.length - 1, i + 2)];
+
+    for (let s = 0; s < substeps; s++) {
+      const t = s / substeps;
+      const t2 = t * t;
+      const t3 = t2 * t;
+      const x =
+        0.5 *
+        (2 * p1.x +
+          (-p0.x + p2.x) * t +
+          (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 +
+          (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3);
+      const y =
+        0.5 *
+        (2 * p1.y +
+          (-p0.y + p2.y) * t +
+          (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 +
+          (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3);
+      pts.push({
+        x: Math.max(75, Math.min(BOARD_WIDTH - 75, x)),
+        y: Math.max(95, Math.min(BOARD_HEIGHT - 85, y)),
+      });
+    }
+  }
+  pts.push({ ...waypoints[waypoints.length - 1] });
+  return pts;
+}
+
 function sampleEquidistant(polyline, count) {
+  if (!polyline || polyline.length < 2) return [];
   const cumLen = [0];
   for (let i = 1; i < polyline.length; i++) {
     const d = Math.hypot(
@@ -201,7 +314,7 @@ function sampleEquidistant(polyline, count) {
     );
     cumLen.push(cumLen[i - 1] + d);
   }
-  const totalLen = cumLen[cumLen.length - 1];
+  const totalLen = cumLen[cumLen.length - 1] || 1;
   const result = [];
   let seg = 0;
 
@@ -222,9 +335,91 @@ function sampleEquidistant(polyline, count) {
   return result;
 }
 
-export function generateBoardTiles() {
-  const centerline = buildCenterlinePoints();
-  const points = sampleEquidistant(centerline, FINISH_INDEX + 1);
+export function getFinishIndex(mapConfig = OFFICIAL_MAP_CONFIG) {
+  return (mapConfig?.totalTiles || TOTAL_NUMBERED_TILES) + 1;
+}
+
+export function normalizeSpecialTile(index, raw, totalTiles) {
+  if (!raw || !raw.type || raw.type === TILE_TYPES.NORMAL) return null;
+
+  if (raw.type === TILE_TYPES.GREEN) {
+    const maxDelta = Math.max(1, totalTiles - index);
+    const delta = Math.max(1, Math.min(maxDelta, Math.abs(Number(raw.delta) || 3)));
+    const target = index + delta;
+    const creature = CREATURE_CATALOG[raw.creature]?.kind === 'green' ? raw.creature : 'griffin';
+    return {
+      type: TILE_TYPES.GREEN,
+      delta,
+      target,
+      title: raw.title || `${CREATURE_CATALOG[creature].label} (+${delta})`,
+      description: raw.description || `Переносит на ${delta} ход(ов) вперёд (+${delta}).`,
+      creature,
+      creatureOffset: raw.creatureOffset || null,
+      arrowDir: raw.arrowDir || 'right',
+      arrowCtrl: raw.arrowCtrl || null,
+    };
+  }
+
+  if (raw.type === TILE_TYPES.RED) {
+    const maxBack = Math.max(1, index - 1);
+    const mag = Math.max(1, Math.min(maxBack, Math.abs(Number(raw.delta) || 4)));
+    const delta = -mag;
+    const target = index + delta;
+    const creature = CREATURE_CATALOG[raw.creature]?.kind === 'red' ? raw.creature : 'dragon';
+    return {
+      type: TILE_TYPES.RED,
+      delta,
+      target,
+      title: raw.title || `${CREATURE_CATALOG[creature].label} (${delta})`,
+      description: raw.description || `Отбрасывает на ${mag} ход(ов) назад (${delta}).`,
+      creature,
+      creatureOffset: raw.creatureOffset || null,
+      arrowDir: raw.arrowDir || 'left',
+      arrowCtrl: raw.arrowCtrl || null,
+    };
+  }
+
+  if (raw.type === TILE_TYPES.CYAN) {
+    return {
+      type: TILE_TYPES.CYAN,
+      delta: 0,
+      extraTurn: true,
+      title: raw.title || 'Часы Феи Времени (2× Ход)',
+      description: raw.description || 'Голубая клетка времени! Повторный бросок кубиков.',
+      creature: 'fairy',
+      creatureOffset: raw.creatureOffset || null,
+    };
+  }
+
+  if (raw.type === TILE_TYPES.BLACK) {
+    const creature = raw.creature === 'gargoyle' ? 'gargoyle' : 'spider';
+    return {
+      type: TILE_TYPES.BLACK,
+      delta: 0,
+      skipTurn: true,
+      title: raw.title || `${CREATURE_CATALOG[creature].label} (Пропуск хода)`,
+      description: raw.description || 'Чёрная клетка ловушки: пропуск следующего хода.',
+      creature,
+      creatureOffset: raw.creatureOffset || null,
+    };
+  }
+
+  return null;
+}
+
+export function buildMapTiles(mapConfig = OFFICIAL_MAP_CONFIG) {
+  const isOfficial = mapConfig?.isOfficial || mapConfig?.id === 'official';
+  const totalTiles = isOfficial
+    ? TOTAL_NUMBERED_TILES
+    : Math.max(20, Math.min(200, Number(mapConfig?.totalTiles) || 80));
+  const finishIndex = totalTiles + 1;
+
+  const centerline = isOfficial
+    ? buildOfficialCenterlinePoints()
+    : buildSplineFromWaypoints(mapConfig?.waypoints || EDITOR_PRESETS.u_loop.waypoints);
+
+  const points = sampleEquidistant(centerline, finishIndex + 1);
+  const specialMap = mapConfig?.specialTiles || {};
 
   return points.map((pt, index) => {
     if (index === 0) {
@@ -238,7 +433,7 @@ export function generateBoardTiles() {
         description: 'Начало великого похода. Бросьте кубики, чтобы отправиться в путь!',
       };
     }
-    if (index === FINISH_INDEX) {
+    if (index === finishIndex) {
       return {
         index,
         x: pt.x,
@@ -250,7 +445,11 @@ export function generateBoardTiles() {
       };
     }
 
-    const special = SPECIAL_TILES[index];
+    const rawSpecial = specialMap[index] || specialMap[String(index)];
+    const special = isOfficial
+      ? rawSpecial
+      : normalizeSpecialTile(index, rawSpecial, totalTiles);
+
     if (special) {
       return {
         index,
@@ -273,12 +472,40 @@ export function generateBoardTiles() {
   });
 }
 
-// Decorative ambient creatures & medieval landmarks (besides the special tile guardians)
-export const SCENIC_ELEMENTS = [
-  { kind: 'castle', x: 130, y: 74, scale: 1.0 },
-  { kind: 'village_gate', x: 1470, y: 72, scale: 1.0 },
-  { kind: 'forest_trees', x: 800, y: 120, scale: 1.0 },
-  { kind: 'dragon_nest', x: 800, y: 470, scale: 1.0 },
-  { kind: 'owl', x: 1345, y: 310, scale: 0.9 },
-  { kind: 'wizard_tower', x: 255, y: 470, scale: 0.95 },
-];
+export function generateBoardTiles() {
+  return buildMapTiles(OFFICIAL_MAP_CONFIG);
+}
+
+/**
+ * Strip heavy/redundant fields before saving or sending a custom map over the network.
+ */
+export function serializeMapConfig(mapConfig) {
+  const totalTiles = Math.max(20, Math.min(200, Number(mapConfig.totalTiles) || 80));
+  const cleanSpecials = {};
+  Object.entries(mapConfig.specialTiles || {}).forEach(([k, v]) => {
+    const idx = Number(k);
+    if (!Number.isInteger(idx) || idx < 1 || idx > totalTiles) return;
+    const norm = normalizeSpecialTile(idx, v, totalTiles);
+    if (!norm) return;
+    cleanSpecials[String(idx)] = {
+      type: norm.type,
+      delta: norm.delta,
+      target: norm.target,
+      creature: norm.creature,
+      arrowDir: norm.arrowDir,
+    };
+  });
+
+  return {
+    version: 1,
+    id: mapConfig.id || `map_${Date.now()}`,
+    name: String(mapConfig.name || 'Моя карта').trim().slice(0, 32) || 'Моя карта',
+    theme: MAP_THEMES[mapConfig.theme] ? mapConfig.theme : 'meadow',
+    totalTiles,
+    waypoints: (mapConfig.waypoints || []).map((p) => ({
+      x: Math.round(p.x),
+      y: Math.round(p.y),
+    })),
+    specialTiles: cleanSpecials,
+  };
+}

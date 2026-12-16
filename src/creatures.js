@@ -1,58 +1,50 @@
 // Hand-crafted animated Canvas2D medieval-fantasy creatures placed beside special tiles.
 
+const CREATURE_DRAWERS = {
+  dragon: (ctx, x, y, tile, t, off) => {
+    const targetX = tile.x + (off?.aimDx ?? (off ? -off.dx * 0.8 : -22));
+    const targetY = tile.y + (off?.aimDy ?? 0);
+    drawFireDragon(ctx, x, y, targetX, targetY, t);
+  },
+  wyvern: (ctx, x, y, tile, t, off) => {
+    const targetX = tile.x + (off?.aimDx ?? 18);
+    const targetY = tile.y + (off?.aimDy ?? 0);
+    drawFrostWyvern(ctx, x, y, targetX, targetY, t);
+  },
+  hydra: (ctx, x, y, _tile, t) => drawHydra(ctx, x, y, t),
+  fairy: (ctx, x, y, _tile, t) => drawTimeFairy(ctx, x, y, t),
+  spider: (ctx, x, y, _tile, t) => drawShadowSpider(ctx, x, y, t),
+  gargoyle: (ctx, x, y, _tile, t) => drawGargoyle(ctx, x, y, t),
+  griffin: (ctx, x, y, tile, t) => drawGriffin(ctx, x, y, t, tile.delta || 3),
+  unicorn: (ctx, x, y, tile, t) => drawUnicorn(ctx, x, y, t, tile.delta || 4),
+  elf: (ctx, x, y, tile, t) => drawElfPortal(ctx, x, y, t, tile.delta || 2),
+  phoenix: (ctx, x, y, tile, t) => drawPhoenix(ctx, x, y, t, tile.delta || 4),
+};
+
 export function drawAllCreatures(ctx, tiles, timeSec) {
-  const byIdx = (idx) => tiles[idx];
+  tiles.forEach((tile) => {
+    if (!tile.creature || !CREATURE_DRAWERS[tile.creature]) return;
 
-  // 1. Fire Dragon breathing flames at Red Tile 114 (facing left toward tile 114)
-  const t114 = byIdx(114);
-  if (t114) {
-    drawFireDragon(ctx, t114.x + 118, t114.y + 8, t114.x + 18, t114.y, timeSec);
-  }
+    let cx = tile.x;
+    let cy = tile.y;
+    const off = tile.creatureOffset;
+    if (off) {
+      cx += off.dx;
+      cy += off.dy;
+    } else {
+      // Custom map smart offset: place creature opposite the jump arrow side
+      const side = tile.arrowDir === 'left' ? 1 : -1;
+      cx += side * 96;
+      cy -= 6;
+      // Keep creature cleanly inside visible canvas bounds
+      cx = Math.max(95, Math.min(1505, cx));
+      cy = Math.max(95, Math.min(865, cy));
+    }
 
-  // 2. Three-Headed Hydra in the central Dragon Valley next to Red Tile 53
-  const t53 = byIdx(53);
-  if (t53) {
-    drawHydra(ctx, t53.x - 132, t53.y - 10, timeSec);
-  }
+    CREATURE_DRAWERS[tile.creature](ctx, cx, cy, tile, timeSec, off);
+  });
 
-  // 3. Frost Wyvern between col 0 and col 1 next to Red Tile 27
-  const t27 = byIdx(27);
-  if (t27) {
-    drawFrostWyvern(ctx, t27.x + 115, t27.y - 8, t27.x + 18, t27.y, timeSec);
-  }
-
-  // 4. Time Fairy next to Cyan Tile 61 (2x turn)
-  const t61 = byIdx(61);
-  if (t61) {
-    drawTimeFairy(ctx, t61.x, t61.y - 68, timeSec);
-  }
-
-  // 5. Giant Shadow Spider next to Black Tile 46 (skip turn)
-  const t46 = byIdx(46);
-  if (t46) {
-    drawShadowSpider(ctx, t46.x + 115, t46.y, timeSec);
-  }
-
-  // 6. Stone Gargoyle next to Black Tile 83 (skip turn)
-  const t83 = byIdx(83);
-  if (t83) {
-    drawGargoyle(ctx, t83.x, t83.y + 72, timeSec);
-  }
-
-  // 7. Friendly creatures near Green boost tiles
-  const t11 = byIdx(11);
-  if (t11) drawGriffin(ctx, t11.x - 104, t11.y + 28, timeSec);
-
-  const t30 = byIdx(30);
-  if (t30) drawUnicorn(ctx, t30.x + 112, t30.y - 45, timeSec);
-
-  const t72 = byIdx(72);
-  if (t72) drawElfPortal(ctx, t72.x + 132, t72.y + 18, timeSec);
-
-  const t88 = byIdx(88);
-  if (t88) drawPhoenix(ctx, t88.x - 105, t88.y - 8, timeSec);
-
-  // Ambient central Dragon Valley centerpiece crest & flying distant drakes
+  // Ambient central compass & distant flying silhouettes
   drawAmbientValleyDragons(ctx, timeSec);
 }
 
@@ -308,7 +300,7 @@ function drawHydra(ctx, x, y, t) {
   ctx.restore();
 }
 
-function drawGriffin(ctx, x, y, t) {
+function drawGriffin(ctx, x, y, t, delta = 6) {
   const bob = Math.sin(t * 2.5) * 3;
   ctx.save();
   drawShadowEllipse(ctx, x, y + 36, 36, 9);
@@ -356,11 +348,11 @@ function drawGriffin(ctx, x, y, t) {
   ctx.arc(20, -8, 2, 0, Math.PI * 2);
   ctx.fill();
 
-  drawCreatureTag(ctx, -2, 40, 'Грифон (+6)', '#15803d');
+  drawCreatureTag(ctx, -2, 40, `Грифон (+${delta})`, '#15803d');
   ctx.restore();
 }
 
-function drawUnicorn(ctx, x, y, t) {
+function drawUnicorn(ctx, x, y, t, delta = 4) {
   const bob = Math.sin(t * 2.2 + 1) * 3;
   ctx.save();
   drawShadowEllipse(ctx, x, y + 36, 36, 9);
@@ -407,11 +399,11 @@ function drawUnicorn(ctx, x, y, t) {
   ctx.arc(23, -10, 2, 0, Math.PI * 2);
   ctx.fill();
 
-  drawCreatureTag(ctx, 0, 40, 'Единорог (+4)', '#15803d');
+  drawCreatureTag(ctx, 0, 40, `Единорог (+${delta})`, '#15803d');
   ctx.restore();
 }
 
-function drawElfPortal(ctx, x, y, t) {
+function drawElfPortal(ctx, x, y, t, delta = 8) {
   ctx.save();
   ctx.translate(x, y);
   // Glowing emerald archway portal
@@ -442,11 +434,11 @@ function drawElfPortal(ctx, x, y, t) {
   ctx.arc(wx, wy, 4, 0, Math.PI * 2);
   ctx.fill();
 
-  drawCreatureTag(ctx, 0, 40, 'Эльфийский портал (+8)', '#15803d');
+  drawCreatureTag(ctx, 0, 40, `Эльфийский портал (+${delta})`, '#15803d');
   ctx.restore();
 }
 
-function drawPhoenix(ctx, x, y, t) {
+function drawPhoenix(ctx, x, y, t, delta = 4) {
   const bob = Math.sin(t * 3.1) * 4;
   ctx.save();
   ctx.translate(x, y + bob);
@@ -476,7 +468,7 @@ function drawPhoenix(ctx, x, y, t) {
   ctx.fill();
   ctx.stroke();
 
-  drawCreatureTag(ctx, 0, 38, 'Феникс (+4)', '#15803d');
+  drawCreatureTag(ctx, 0, 38, `Феникс (+${delta})`, '#15803d');
   ctx.restore();
 }
 

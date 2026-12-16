@@ -1,12 +1,23 @@
 import {
   BOARD_WIDTH,
   BOARD_HEIGHT,
-  FINISH_INDEX,
+  MAP_THEMES,
+  OFFICIAL_MAP_CONFIG,
   TILE_TYPES,
-  generateBoardTiles,
+  buildMapTiles,
+  getFinishIndex,
+  serializeMapConfig,
 } from './boardData.js';
 import { BoardRenderer, TILE_RADIUS, END_TILE_RADIUS } from './renderer.js';
 import { sound } from './audio.js';
+import {
+  MapEditorController,
+  deleteSavedMapFromStorage,
+  downloadMapFile,
+  loadSavedMaps,
+  parseImportedMapText,
+  saveCustomMapToStorage,
+} from './editor.js';
 
 const HERO_PRESETS = [
   { name: 'Рыцарь', color: '#eab308', defaultBot: false },
@@ -19,6 +30,18 @@ const DIE_FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 
 const canvas = document.getElementById('boardCanvas');
 const tooltipEl = document.getElementById('tileTooltip');
+
+// Screens & Navigation
+const homeScreen = document.getElementById('homeScreen');
+const gameWorkspace = document.getElementById('gameWorkspace');
+const hudPanel = document.getElementById('hudPanel');
+const editorPanel = document.getElementById('editorPanel');
+const cardOfficialMap = document.getElementById('cardOfficialMap');
+const cardCreateMap = document.getElementById('cardCreateMap');
+const savedMapsList = document.getElementById('savedMapsList');
+const importMapFileInput = document.getElementById('importMapFileInput');
+
+const btnHome = document.getElementById('btnHome');
 const btnRoll = document.getElementById('btnRoll');
 const btnNewGame = document.getElementById('btnNewGame');
 const btnRules = document.getElementById('btnRules');
@@ -59,6 +82,8 @@ const roomCodeBadge = document.getElementById('roomCodeBadge');
 const btnCopyRoomTop = document.getElementById('btnCopyRoomTop');
 
 const setupModal = document.getElementById('setupModal');
+const setupMapNameLabel = document.getElementById('setupMapNameLabel');
+const setupMapTilesLabel = document.getElementById('setupMapTilesLabel');
 const rulesModal = document.getElementById('rulesModal');
 const victoryModal = document.getElementById('victoryModal');
 const playerCountSelect = document.getElementById('playerCountSelect');
@@ -89,7 +114,10 @@ const renderer = new BoardRenderer(canvas);
 
 const gameState = {
   mode: 'local', // 'local' | 'online'
-  tiles: generateBoardTiles(),
+  currentMap: OFFICIAL_MAP_CONFIG,
+  mapTheme: 'meadow',
+  finishIndex: getFinishIndex(OFFICIAL_MAP_CONFIG),
+  tiles: buildMapTiles(OFFICIAL_MAP_CONFIG),
   players: [],
   activePlayerIndex: 0,
   round: 1,
@@ -97,6 +125,8 @@ const gameState = {
   isAnimating: false,
   gameOver: false,
   hoveredTileIndex: null,
+  editorWaypoints: null,
+  selectedWaypointIdx: -1,
   effects: [],
   localChat: [],
   localChatSeq: 0,
@@ -127,6 +157,162 @@ function configureCanvasResolution() {
 }
 configureCanvasResolution();
 window.addEventListener('resize', configureCanvasResolution);
+
+// ======================== MAP & VIEW NAVIGATION ========================
+
+function setActiveMap(mapConfig) {
+  const cfg = mapConfig || OFFICIAL_MAP_CONFIG;
+  gameState.currentMap = cfg;
+  gameState.mapTheme = cfg.theme || 'meadow';
+  gameState.finishIndex = getFinishIndex(cfg);
+  gameState.tiles = buildMapTiles(cfg);
+  setupMapNameLabel.textContent = cfg.name || 'Хроники Дракона';
+  setupMapTilesLabel.textContent = String(gameState.finishIndex);
+}
+
+function showHomeView() {
+  editor.close();
+  stopOnlinePolling();
+  onlineState.roomCode = null;
+  roomHeaderChip.classList.add('hidden');
+  setupModal.classList.add('hidden');
+  victoryModal.classList.add('hidden');
+  gameWorkspace.classList.add('hidden');
+  homeScreen.classList.remove('hidden');
+  window.history.replaceState({}, '', window.location.pathname);
+  renderSavedMapsShelf();
+}
+
+function showPlayWorkspace(openSetup = false) {
+  editor.close();
+  homeScreen.classList.add('hidden');
+  gameWorkspace.classList.remove('hidden');
+  editorPanel.classList.add('hidden');
+  hudPanel.classList.remove('hidden');
+  if (openSetup) {
+    onlineJoinForm.classList.remove('hidden');
+    onlineLobbyBox.classList.add('hidden');
+    setupModal.classList.remove('hidden');
+  }
+}
+
+function showEditorWorkspace(existingMap = null) {
+  stopOnlinePolling();
+  onlineState.roomCode = null;
+  roomHeaderChip.classList.add('hidden');
+  setupModal.classList.add('hidden');
+  victoryModal.classList.add('hidden');
+  homeScreen.classList.add('hidden');
+  gameWorkspace.classList.remove('hidden');
+  hudPanel.classList.add('hidden');
+  editorPanel.classList.remove('hidden');
+  editor.open(existingMap);
+}
+
+const editor = new MapEditorController(canvas, gameState, {
+  onPlayMap: (customMap) => {
+    setActiveMap(customMap);
+    showPlayWorkspace(true);
+  },
+  onSavedListChange: () => renderSavedMapsShelf(),
+});
+
+function renderSavedMapsShelf() {
+  const maps = loadSavedMaps();
+  savedMapsList.innerHTML = '';
+  if (maps.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'saved-map-empty';
+    empty.textContent =
+      'Пока нет сохранённых карт. Нажми «+ Создать свою карту» или загрузи файл .json от друга!';
+    savedMapsList.appendChild(empty);
+    return;
+  }
+
+  maps.forEach((m) => {
+    const card = document.createElement('div');
+    card.className = 'saved-map-item';
+    const themeLabel = MAP_THEMES[m.theme]?.label || 'Луг';
+    const specialCount = Object.keys(m.specialTiles || {}).length;
+
+    const titleEl = document.createElement('div');
+    titleEl.className = 'saved-map-name';
+    titleEl.textContent = m.name;
+
+    const metaEl = document.createElement('div');
+    metaEl.className = 'saved-map-meta';
+    metaEl.textContent = `${m.totalTiles} клеток · ${themeLabel} · спец: ${specialCount}`;
+
+    const actions = document.createElement('div');
+    actions.className = 'saved-map-actions';
+
+    const btnPlay = document.createElement('button');
+    btnPlay.className = 'btn btn-primary btn-sm';
+    btnPlay.type = 'button';
+    btnPlay.textContent = '▶ Играть';
+    btnPlay.addEventListener('click', () => {
+      setActiveMap(m);
+      showPlayWorkspace(true);
+    });
+
+    const btnEdit = document.createElement('button');
+    btnEdit.className = 'btn btn-secondary btn-sm';
+    btnEdit.type = 'button';
+    btnEdit.textContent = '✏️';
+    btnEdit.title = 'Редактировать';
+    btnEdit.addEventListener('click', () => showEditorWorkspace(m));
+
+    const btnDl = document.createElement('button');
+    btnDl.className = 'btn btn-secondary btn-sm';
+    btnDl.type = 'button';
+    btnDl.textContent = '📥';
+    btnDl.title = 'Скачать файл (.json)';
+    btnDl.addEventListener('click', () => downloadMapFile(m));
+
+    const btnDel = document.createElement('button');
+    btnDel.className = 'btn btn-secondary btn-sm';
+    btnDel.type = 'button';
+    btnDel.textContent = '🗑️';
+    btnDel.title = 'Удалить';
+    btnDel.addEventListener('click', () => {
+      deleteSavedMapFromStorage(m.id);
+      renderSavedMapsShelf();
+    });
+
+    actions.append(btnPlay, btnEdit, btnDl, btnDel);
+    card.append(titleEl, metaEl, actions);
+    savedMapsList.appendChild(card);
+  });
+}
+
+cardOfficialMap.addEventListener('click', () => {
+  setActiveMap(OFFICIAL_MAP_CONFIG);
+  showPlayWorkspace(true);
+});
+
+cardCreateMap.addEventListener('click', () => {
+  showEditorWorkspace(null);
+});
+
+btnHome.addEventListener('click', showHomeView);
+
+importMapFileInput.addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const imported = parseImportedMapText(text);
+    saveCustomMapToStorage(imported);
+    renderSavedMapsShelf();
+  } catch (err) {
+    alert(`Не удалось загрузить карту: ${err.message}`);
+  }
+});
+
+renderSavedMapsShelf();
+
+// ======================== SETUP TABS & ROWS ========================
 
 function switchSetupTab(mode) {
   const isOnline = mode === 'online';
@@ -168,6 +354,7 @@ function startNewLocalGame() {
   onlineState.roomCode = null;
   roomHeaderChip.classList.add('hidden');
   gameState.mode = 'local';
+  setActiveMap(gameState.currentMap);
 
   const count = Number(playerCountSelect.value);
   gameState.diceCount = Number(diceCountSelect.value);
@@ -191,11 +378,14 @@ function startNewLocalGame() {
     });
   }
 
-  resetBoardRuntime('Поход начался! На тропе 120 клеток от START до FINISH.');
+  resetBoardRuntime(
+    `Карта «${gameState.currentMap.name}»: поход начался (${gameState.finishIndex} ходов)!`
+  );
   gameState.localChat = [];
   gameState.localChatSeq = 0;
   chatModeBadge.textContent = 'Локально';
   renderChatList(chatMessagesEl, []);
+  showPlayWorkspace(false);
   setupModal.classList.add('hidden');
   victoryModal.classList.add('hidden');
   updateHUD();
@@ -269,8 +459,12 @@ async function createOnlineRoom() {
   showOnlineError('');
   const name = onlineNameInput.value.trim() || 'Рыцарь';
   const diceCount = Number(onlineDiceSelect.value) || 2;
+  const customMap = gameState.currentMap?.isOfficial
+    ? null
+    : serializeMapConfig(gameState.currentMap);
+
   try {
-    const data = await apiRequest('/api/rooms', 'POST', { name, diceCount });
+    const data = await apiRequest('/api/rooms', 'POST', { name, diceCount, customMap });
     enterOnlineRoom(data);
   } catch (err) {
     showOnlineError(
@@ -327,6 +521,7 @@ function enterOnlineRoom(data) {
   roomCodeBadge.textContent = data.roomCode;
   roomHeaderChip.classList.remove('hidden');
 
+  showPlayWorkspace(false);
   onlineJoinForm.classList.add('hidden');
   onlineLobbyBox.classList.remove('hidden');
 
@@ -341,9 +536,7 @@ function startOnlinePolling() {
     try {
       const data = await apiRequest(`/api/rooms/${encodeURIComponent(onlineState.roomCode)}`);
       applyRoomSnapshot(data.room, false);
-    } catch {
-      // ignore transient network blip
-    }
+    } catch {}
   }, 650);
 }
 
@@ -360,7 +553,12 @@ function applyRoomSnapshot(room, isInitial) {
   gameState.mode = 'online';
   gameState.diceCount = room.diceCount;
 
-  // Update Lobby UI
+  // Apply room's custom map (or official map) when joining/initializing
+  const expectedMapId = room.customMap ? room.customMap.id : 'official';
+  if (isInitial || gameState.currentMap?.id !== expectedMapId) {
+    setActiveMap(room.customMap || OFFICIAL_MAP_CONFIG);
+  }
+
   lobbyCount.textContent = String(room.players.length);
   const isHost = onlineState.playerId === room.hostId;
   btnAddBot.classList.toggle('hidden', !isHost || room.players.length >= 4);
@@ -405,11 +603,13 @@ function applyRoomSnapshot(room, isInitial) {
     return;
   }
 
-  // Match is playing or finished -> hide setup modal
   setupModal.classList.add('hidden');
 
-  // If fresh start (seq reset to 0) or first time syncing into active game
-  if (isInitial || gameState.players.length !== room.players.length || room.seq < onlineState.lastProcessedSeq) {
+  if (
+    isInitial ||
+    gameState.players.length !== room.players.length ||
+    room.seq < onlineState.lastProcessedSeq
+  ) {
     gameState.players = room.players.map((p) => ({
       ...p,
       visualIndex: p.index,
@@ -419,7 +619,9 @@ function applyRoomSnapshot(room, isInitial) {
     gameState.gameOver = room.phase === 'finished';
     onlineState.lastProcessedSeq = room.seq;
     onlineState.eventQueue = [];
-    resetBoardRuntime(`Онлайн-комната ${room.code}: поход начался! На тропе 120 клеток.`);
+    resetBoardRuntime(
+      `Онлайн-комната ${room.code} (${gameState.currentMap.name}): поход начался!`
+    );
     if (room.seq > 0) {
       addLog(`Вы подключились к активному матчу (Раунд ${room.round}).`, 'normal');
     }
@@ -428,7 +630,6 @@ function applyRoomSnapshot(room, isInitial) {
     return;
   }
 
-  // Enqueue any unseen events in sequence
   const newEvents = (room.events || []).filter((ev) => ev.seq > onlineState.lastProcessedSeq);
   if (newEvents.length > 0) {
     newEvents.forEach((ev) => {
@@ -437,7 +638,6 @@ function applyRoomSnapshot(room, isInitial) {
     });
     processOnlineEventQueue();
   } else if (!onlineState.processingQueue) {
-    // Keep metadata synced
     gameState.activePlayerIndex = room.activePlayerIndex;
     gameState.round = room.round;
     gameState.gameOver = room.phase === 'finished';
@@ -458,7 +658,6 @@ async function processOnlineEventQueue() {
   onlineState.processingQueue = false;
   updateHUD();
 
-  // Check if next player in online room is a bot (host drives bot roll)
   const latest = {
     phase: onlineState.phase,
     activePlayerIndex: gameState.activePlayerIndex,
@@ -497,6 +696,7 @@ async function playAuthoritativeEvent(ev, room) {
   const player = gameState.players.find((p) => p.id === ev.playerId);
   if (!player) return;
 
+  const finishIdx = gameState.finishIndex;
   gameState.isAnimating = true;
   updateHUD();
 
@@ -534,7 +734,7 @@ async function playAuthoritativeEvent(ev, room) {
     player.turnsTaken += 1;
     addLog(
       `${player.name} выбрасывает ${ev.totalRoll} и идёт на клетку ${
-        ev.landedIndex >= FINISH_INDEX ? 'FINISH' : ev.landedIndex
+        ev.landedIndex >= finishIdx ? 'FINISH' : ev.landedIndex
       }.`
     );
 
@@ -573,10 +773,10 @@ async function playAuthoritativeEvent(ev, room) {
     if (ev.won) {
       gameState.gameOver = true;
       sound.playVictory();
-      spawnFloatingText(FINISH_INDEX, 'ПОБЕДА! 👑', '#fbbf24');
+      spawnFloatingText(finishIdx, 'ПОБЕДА! 👑', '#fbbf24');
       addLog(`👑 ${player.name} достигает Королевского Замка и побеждает!`, 'win');
       victoryTitle.textContent = `Победил ${player.name}!`;
-      victorySubtitle.textContent = `Пройдено 121 ход за ${player.turnsTaken} бросков (ускорений: ${player.boostsHit}, ловушек: ${player.trapsHit}).`;
+      victorySubtitle.textContent = `Пройдено ${finishIdx} ходов за ${player.turnsTaken} бросков (ускорений: ${player.boostsHit}, ловушек: ${player.trapsHit}).`;
       victoryModal.classList.remove('hidden');
     }
   }
@@ -628,6 +828,7 @@ function updateHUD() {
   const active = gameState.players[gameState.activePlayerIndex];
   if (!active) return;
 
+  const finishIdx = gameState.finishIndex;
   roundBadge.textContent = `Раунд ${gameState.round}`;
   activePawnDot.style.background = active.color;
   const isMe = gameState.mode === 'online' && active.id === onlineState.playerId;
@@ -636,10 +837,10 @@ function updateHUD() {
   const tileLabel =
     active.index === 0
       ? 'START'
-      : active.index >= FINISH_INDEX
+      : active.index >= finishIdx
       ? 'FINISH'
       : `клетка ${active.index}`;
-  activePlayerStatus.textContent = `Позиция: ${tileLabel} (${active.index} / ${FINISH_INDEX})`;
+  activePlayerStatus.textContent = `Позиция: ${tileLabel} (${active.index} / ${finishIdx})`;
 
   const canRoll = canLocalUserRoll();
   btnRoll.disabled = !canRoll;
@@ -658,7 +859,7 @@ function updateHUD() {
     const li = document.createElement('li');
     if (idx === gameState.activePlayerIndex) li.classList.add('is-active');
     const label =
-      p.index === 0 ? 'START' : p.index >= FINISH_INDEX ? 'FINISH 👑' : `#${p.index}`;
+      p.index === 0 ? 'START' : p.index >= finishIdx ? 'FINISH 👑' : `#${p.index}`;
     const skipTag = p.skipNextTurn ? ' ⏸' : '';
     const meTag = gameState.mode === 'online' && p.id === onlineState.playerId ? ' (Ты)' : '';
     li.innerHTML = `
@@ -733,6 +934,7 @@ async function executeLocalTurn() {
   const player = gameState.players[gameState.activePlayerIndex];
   if (!player) return;
 
+  const finishIdx = gameState.finishIndex;
   gameState.isAnimating = true;
   updateHUD();
 
@@ -775,24 +977,24 @@ async function executeLocalTurn() {
   }
 
   player.turnsTaken += 1;
-  const targetIndex = Math.min(FINISH_INDEX, player.index + totalRoll);
+  const targetIndex = Math.min(finishIdx, player.index + totalRoll);
   addLog(
     `${player.name} выбрасывает ${totalRoll} и идёт на клетку ${
-      targetIndex === FINISH_INDEX ? 'FINISH' : targetIndex
+      targetIndex === finishIdx ? 'FINISH' : targetIndex
     }.`
   );
 
   await animatePawnSteps(player, player.index, targetIndex);
   updateHUD();
 
-  if (player.index >= FINISH_INDEX) {
+  if (player.index >= finishIdx) {
     gameState.gameOver = true;
     gameState.isAnimating = false;
     sound.playVictory();
-    spawnFloatingText(FINISH_INDEX, 'ПОБЕДА! 👑', '#fbbf24');
+    spawnFloatingText(finishIdx, 'ПОБЕДА! 👑', '#fbbf24');
     addLog(`👑 ${player.name} достигает Королевского Замка и побеждает!`, 'win');
     victoryTitle.textContent = `Победил ${player.name}!`;
-    victorySubtitle.textContent = `Пройдено 121 ход за ${player.turnsTaken} бросков (ускорений: ${player.boostsHit}, ловушек: ${player.trapsHit}).`;
+    victorySubtitle.textContent = `Пройдено ${finishIdx} ходов за ${player.turnsTaken} бросков (ускорений: ${player.boostsHit}, ловушек: ${player.trapsHit}).`;
     victoryModal.classList.remove('hidden');
     updateHUD();
     return;
@@ -963,7 +1165,7 @@ btnStartOnlineGame.addEventListener('click', async () => {
 });
 
 btnNewGame.addEventListener('click', () => {
-  setupModal.classList.remove('hidden');
+  showPlayWorkspace(true);
 });
 
 btnPlayAgain.addEventListener('click', async () => {
@@ -989,6 +1191,8 @@ btnSound.addEventListener('click', () => {
   const muted = sound.toggleMute();
   btnSound.textContent = muted ? '🔇 Тихо' : '🔊 Звук';
 });
+
+// ======================== GENERAL CHAT ========================
 
 function formatChatTime(tsSec) {
   const d = tsSec ? new Date(tsSec * 1000) : new Date();
@@ -1059,7 +1263,6 @@ async function sendChatMessage(rawText) {
     return;
   }
 
-  // Local mode chat (posts under currently active human or first player)
   const speaker =
     gameState.players[gameState.activePlayerIndex] ||
     gameState.players[0] || { name: 'Игрок', color: '#eab308' };
@@ -1105,6 +1308,7 @@ window.addEventListener('keydown', (e) => {
   const tag = e.target?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
   if (
+    !editor.active &&
     e.code === 'Space' &&
     setupModal.classList.contains('hidden') &&
     rulesModal.classList.contains('hidden') &&
@@ -1118,10 +1322,17 @@ window.addEventListener('keydown', (e) => {
 // Auto-handle ?room=CODE in URL on load
 async function initFromUrl() {
   const roomParam = new URLSearchParams(window.location.search).get('room');
-  if (!roomParam) return;
+  if (!roomParam) {
+    showHomeView();
+    return;
+  }
   const code = roomParam.trim().toUpperCase();
-  if (!code) return;
+  if (!code) {
+    showHomeView();
+    return;
+  }
 
+  showPlayWorkspace(true);
   switchSetupTab('online');
   const saved = loadRoomSession(code);
   if (saved?.token) {
@@ -1131,9 +1342,7 @@ async function initFromUrl() {
       });
       enterOnlineRoom(data);
       return;
-    } catch {
-      // fall through to manual join form
-    }
+    } catch {}
   }
 
   onlineCreateFields.classList.add('hidden');
