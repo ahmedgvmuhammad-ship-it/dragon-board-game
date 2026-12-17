@@ -55,8 +55,8 @@ WINTER_PASTURE_SPECIAL_TILES = {
 }
 
 OFFICIAL_MAP_PRESETS = {
-    "official": (SPECIAL_TILES, FINISH_INDEX),
-    "winter_pasture": (WINTER_PASTURE_SPECIAL_TILES, 101),
+    "official": (SPECIAL_TILES, FINISH_INDEX, "Хроники Дракона"),
+    "winter_pasture": (WINTER_PASTURE_SPECIAL_TILES, 101, "Зимнее пастбище"),
 }
 
 ROOMS = {}
@@ -241,6 +241,8 @@ def public_room_view(room):
         "seq": room["seq"],
         "finishIndex": room["finishIndex"],
         "mapId": room.get("mapId", "official"),
+        "mapName": room.get("mapName", "Хроники Дракона"),
+        "isPublic": room.get("isPublic", False),
         "customMap": room["customMap"],
         "players": [
             {
@@ -382,6 +384,26 @@ class GameRequestHandler(SimpleHTTPRequestHandler):
         parsed = urlparse(self.path)
         parts = [p for p in parsed.path.split("/") if p]
 
+        if parts == ["api", "public-rooms"]:
+            with ROOMS_LOCK:
+                cleanup_old_rooms()
+                open_list = []
+                for r in ROOMS.values():
+                    if r.get("isPublic") and r["phase"] == "lobby" and len(r["players"]) < MAX_PLAYERS:
+                        open_list.append(
+                            {
+                                "code": r["code"],
+                                "mapId": r.get("mapId", "official"),
+                                "mapName": r.get("mapName", "Хроники Дракона"),
+                                "diceCount": r["diceCount"],
+                                "playerCount": len(r["players"]),
+                                "maxPlayers": MAX_PLAYERS,
+                                "hostName": r["players"][0]["name"] if r["players"] else "Хост",
+                            }
+                        )
+                open_list.sort(key=lambda item: item["code"])
+                return self.send_json(HTTPStatus.OK, {"rooms": open_list[:20]})
+
         if parts == ["api", "social"]:
             lang = "ru"
             if "lang=en" in parsed.query:
@@ -479,10 +501,12 @@ class GameRequestHandler(SimpleHTTPRequestHandler):
                 cleanup_old_rooms()
                 custom_map_raw = body.get("customMap")
                 requested_map_id = str(body.get("mapId") or "official")
+                is_public = bool(body.get("isPublic", False))
                 if custom_map_raw:
                     try:
                         custom_map, room_specials, finish_index = sanitize_custom_map(custom_map_raw)
                         map_id = custom_map["id"]
+                        map_name = custom_map["name"]
                     except ValueError as err:
                         return self.send_json(HTTPStatus.BAD_REQUEST, {"error": str(err)})
                 else:
@@ -490,7 +514,7 @@ class GameRequestHandler(SimpleHTTPRequestHandler):
                         requested_map_id = "official"
                     custom_map = None
                     map_id = requested_map_id
-                    room_specials, finish_index = OFFICIAL_MAP_PRESETS[requested_map_id]
+                    room_specials, finish_index, map_name = OFFICIAL_MAP_PRESETS[requested_map_id]
 
                 code = make_room_code()
                 dice_count = 1 if body.get("diceCount") == 1 else 2
@@ -524,6 +548,8 @@ class GameRequestHandler(SimpleHTTPRequestHandler):
                     "finishIndex": finish_index,
                     "specialTiles": room_specials,
                     "mapId": map_id,
+                    "mapName": map_name,
+                    "isPublic": is_public,
                     "customMap": custom_map,
                     "updatedAt": time.time(),
                 }

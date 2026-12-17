@@ -41,6 +41,15 @@ export const TRANSLATIONS = {
     volSpeedWord: 'Скорость',
     myMapsTitle: '🗺️ Мои карты (хранятся локально в браузере)',
     importFile: '📂 Загрузить из файла',
+    heroBadge: '✨ Бесплатная онлайн-настолка · До 4 игроков · Без регистрации',
+    officialBadge: '🐉 Классика · 121 ход',
+    winterBadge: '❄️ Новинка · 101 ход',
+    publicRoomsTitle: '🌍 Открытые комнаты (для всех)',
+    refreshRooms: '🔄 Обновить',
+    noPublicRooms: 'Открытых комнат пока нет — создай публичную комнату во вкладке «Онлайн»!',
+    joinRoomBtn: 'Войти',
+    publicCheckLabel: '🌍 Открытая комната (видна всем игрокам на главной)',
+    footerText: 'Хроники Дракона · Настольная фэнтези-игра · Общий чат и редактор карт · EN / RU / UK',
     tabWorld: 'Мировые',
     tabLang: 'Язык',
     tabFriends: 'Друзья',
@@ -93,6 +102,15 @@ export const TRANSLATIONS = {
     volSpeedWord: 'Speed',
     myMapsTitle: '🗺️ My Maps (stored locally in browser)',
     importFile: '📂 Load from file',
+    heroBadge: '✨ Free Online Board Game · Up to 4 Players · No Signup',
+    officialBadge: '🐉 Classic · 121 Moves',
+    winterBadge: '❄️ New · 101 Moves',
+    publicRoomsTitle: '🌍 Open Public Rooms',
+    refreshRooms: '🔄 Refresh',
+    noPublicRooms: 'No open rooms right now — create a public room in the Online tab!',
+    joinRoomBtn: 'Join',
+    publicCheckLabel: '🌍 Public room (visible to everyone on the home page)',
+    footerText: 'Dragon Chronicles · Fantasy Tabletop Game · Global Chat & Map Editor · EN / RU / UK',
     tabWorld: 'World',
     tabLang: 'Language',
     tabFriends: 'Friends',
@@ -145,6 +163,15 @@ export const TRANSLATIONS = {
     volSpeedWord: 'Швидкість',
     myMapsTitle: '🗺️ Мої мапи (зберігаються локально у браузері)',
     importFile: '📂 Завантажити з файлу',
+    heroBadge: '✨ Безкоштовна онлайн-настолка · До 4 гравців · Без реєстрації',
+    officialBadge: '🐉 Класика · 121 хід',
+    winterBadge: '❄️ Новинка · 101 хід',
+    publicRoomsTitle: '🌍 Відкриті кімнати (для всіх)',
+    refreshRooms: '🔄 Оновити',
+    noPublicRooms: 'Відкритих кімнат поки немає — створи публічну кімнату у вкладці «Онлайн»!',
+    joinRoomBtn: 'Увійти',
+    publicCheckLabel: '🌍 Відкрита кімната (видна всім гравцям на головній)',
+    footerText: 'Хроніки Дракона · Настільна фентезі-гра · Спільний чат і редактор мап · EN / RU / UK',
     tabWorld: 'Світові',
     tabLang: 'Мова',
     tabFriends: 'Друзі',
@@ -539,6 +566,13 @@ export class SocialController {
     mapText('musicSpeedLabel', 'volSpeedWord');
     mapText('myMapsHeadingText', 'myMapsTitle');
     mapText('importFileLabelText', 'importFile');
+    mapText('homeHeroBadgeText', 'heroBadge');
+    mapText('officialBadgeText', 'officialBadge');
+    mapText('winterBadgeText', 'winterBadge');
+    mapText('publicRoomsHeadingText', 'publicRoomsTitle');
+    mapText('btnRefreshPublicRooms', 'refreshRooms');
+    mapText('onlinePublicCheckLabel', 'publicCheckLabel');
+    mapText('siteFooterText', 'footerText');
     mapText('dockTabWorld', 'tabWorld');
     mapText('dockTabFriends', 'tabFriends');
     mapText('globalChatTitleText', 'chatTitle');

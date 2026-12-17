@@ -47,6 +47,8 @@ const cardOfficialMap = document.getElementById('cardOfficialMap');
 const cardWinterMap = document.getElementById('cardWinterMap');
 const cardCreateMap = document.getElementById('cardCreateMap');
 const savedMapsList = document.getElementById('savedMapsList');
+const publicRoomsList = document.getElementById('publicRoomsList');
+const btnRefreshPublicRooms = document.getElementById('btnRefreshPublicRooms');
 const importMapFileInput = document.getElementById('importMapFileInput');
 
 const btnHome = document.getElementById('btnHome');
@@ -69,6 +71,7 @@ const onlineLobbyBox = document.getElementById('onlineLobbyBox');
 const onlineNameInput = document.getElementById('onlineNameInput');
 const onlineDiceSelect = document.getElementById('onlineDiceSelect');
 const onlineCreateFields = document.getElementById('onlineCreateFields');
+const onlinePublicCheck = document.getElementById('onlinePublicCheck');
 const onlineDirectJoinBox = document.getElementById('onlineDirectJoinBox');
 const directRoomCodeLabel = document.getElementById('directRoomCodeLabel');
 const btnCreateRoom = document.getElementById('btnCreateRoom');
@@ -192,6 +195,7 @@ function showHomeView() {
   homeScreen.classList.remove('hidden');
   window.history.replaceState({}, '', window.location.pathname);
   renderSavedMapsShelf();
+  refreshPublicRooms();
 }
 
 function showPlayWorkspace(openSetup = false) {
@@ -326,7 +330,62 @@ importMapFileInput.addEventListener('change', async (e) => {
   }
 });
 
+async function refreshPublicRooms() {
+  if (!publicRoomsList) return;
+  try {
+    const data = await apiRequest('/api/public-rooms');
+    const rooms = data.rooms || [];
+    publicRoomsList.innerHTML = '';
+    if (rooms.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'saved-map-empty';
+      empty.textContent =
+        social?.t('noPublicRooms') ||
+        'Открытых комнат пока нет — создай публичную комнату во вкладке «Онлайн»!';
+      publicRoomsList.appendChild(empty);
+      return;
+    }
+
+    rooms.forEach((r) => {
+      const row = document.createElement('div');
+      row.className = 'public-room-row';
+
+      const info = document.createElement('div');
+      const title = document.createElement('div');
+      title.className = 'saved-map-name';
+      title.textContent = `${r.mapName} (${r.code})`;
+
+      const meta = document.createElement('div');
+      meta.className = 'public-room-meta';
+      meta.textContent = `Хост: ${r.hostName} · ${r.playerCount}/${r.maxPlayers} игр. · ${r.diceCount} куб.`;
+      info.append(title, meta);
+
+      const joinBtn = document.createElement('button');
+      joinBtn.type = 'button';
+      joinBtn.className = 'btn btn-primary btn-sm';
+      joinBtn.textContent = social?.t('joinRoomBtn') || 'Войти';
+      joinBtn.addEventListener('click', () => {
+        onlineNameInput.value = social?.profile?.name || 'Странник';
+        joinOnlineRoom(r.code);
+      });
+
+      row.append(info, joinBtn);
+      publicRoomsList.appendChild(row);
+    });
+  } catch {
+    // ignore transient fetch errors
+  }
+}
+
+btnRefreshPublicRooms.addEventListener('click', refreshPublicRooms);
+setInterval(() => {
+  if (!homeScreen.classList.contains('hidden')) {
+    refreshPublicRooms();
+  }
+}, 4000);
+
 renderSavedMapsShelf();
+refreshPublicRooms();
 
 // ======================== SETUP TABS & ROWS ========================
 
@@ -480,9 +539,16 @@ async function createOnlineRoom() {
   const isOfficial = Boolean(gameState.currentMap?.isOfficial);
   const mapId = isOfficial ? gameState.currentMap.id : null;
   const customMap = isOfficial ? null : serializeMapConfig(gameState.currentMap);
+  const isPublic = Boolean(onlinePublicCheck?.checked);
 
   try {
-    const data = await apiRequest('/api/rooms', 'POST', { name, diceCount, mapId, customMap });
+    const data = await apiRequest('/api/rooms', 'POST', {
+      name,
+      diceCount,
+      mapId,
+      customMap,
+      isPublic,
+    });
     enterOnlineRoom(data);
   } catch (err) {
     showOnlineError(

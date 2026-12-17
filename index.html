@@ -3,7 +3,52 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Хроники Дракона — Средневековая настольная игра (120+ ходов)</title>
+    <title>Хроники Дракона — Онлайн настольная игра с друзьями (до 4 игроков)</title>
+    <meta
+      name="description"
+      content="Хроники Дракона — бесплатная онлайн настольная фэнтези-игра-ходилка на 100–121 ход. Играйте с друзьями по ссылке или с ботами, общайтесь в общем чате и создавайте свои карты в редакторе!"
+    />
+    <meta
+      name="keywords"
+      content="Хроники Дракона, настольная игра онлайн, игра ходилка с друзьями, бродилка с кубиком, создать свою карту, Winter Pasture, Dragon Chronicles"
+    />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#1b140d" />
+    <link rel="canonical" href="https://dragon-board-game.onrender.com/" />
+    <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+
+    <!-- Open Graph / Telegram / Discord Preview -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Хроники Дракона" />
+    <meta property="og:title" content="Хроники Дракона — Фэнтези настольная игра онлайн" />
+    <meta
+      property="og:description"
+      content="Классическая и зимняя карты, драконы и магические существа, онлайн-комнаты до 4 игроков, общий чат и визуальный редактор своих карт."
+    />
+    <meta property="og:url" content="https://dragon-board-game.onrender.com/" />
+    <meta property="og:image" content="https://dragon-board-game.onrender.com/assets/og-preview.jpg" />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Хроники Дракона — Онлайн настольная игра" />
+    <meta
+      name="twitter:description"
+      content="Играйте с друзьями по ссылке до 4 игроков, соревнуйтесь на Зимнем пастбище или создавайте свои карты!"
+    />
+    <meta name="twitter:image" content="https://dragon-board-game.onrender.com/assets/og-preview.jpg" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Хроники Дракона",
+        "url": "https://dragon-board-game.onrender.com/",
+        "applicationCategory": "GameApplication",
+        "operatingSystem": "Web",
+        "inLanguage": ["ru", "en", "uk"],
+        "description": "Бесплатная онлайн настольная фэнтези-игра с комнатами до 4 игроков, редактором карт и общим чатом."
+      }
+    </script>
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
@@ -136,34 +181,54 @@
         <div class="app-main-col">
       <!-- Home Hub Screen -->
       <section id="homeScreen" class="home-screen">
+        <div class="home-hero-badge" id="homeHeroBadgeText">
+          ✨ Бесплатная онлайн-настолка · До 4 игроков · Без регистрации
+        </div>
+
         <div class="home-hub">
           <button id="cardOfficialMap" class="hub-card hub-card-official" type="button">
+            <span class="hub-pill hub-pill-gold" id="officialBadgeText">🐉 Классика · 121 ход</span>
             <span id="officialCardTitleText" class="hub-card-title">Хроники Дракона</span>
             <span id="officialCardSubText" class="hub-card-sub">Классическая карта · 121 ход · Онлайн или с ботами</span>
           </button>
 
           <button id="cardWinterMap" class="hub-card hub-card-winter" type="button">
+            <span class="hub-pill hub-pill-frost" id="winterBadgeText">❄️ Новинка · 101 ход</span>
             <span id="winterCardTitleText" class="hub-card-title hub-card-title-winter">❄️ Зимнее пастбище</span>
             <span id="winterCardSubText" class="hub-card-sub">Ледяная долина · 101 ход · Онлайн или с ботами</span>
           </button>
         </div>
 
-        <div class="saved-maps-section">
-          <div class="saved-maps-header">
-            <h3 id="myMapsHeadingText">🗺️ Мои карты (хранятся локально в браузере)</h3>
-            <div class="saved-maps-actions-bar">
-              <div class="create-btn-tooltip-wrap">
-                <button id="cardCreateMap" class="btn btn-secondary btn-plus-icon" type="button" aria-label="Создать свою карту">+</button>
-                <span id="createCardTooltipText" class="plus-hover-tooltip">Создать свою карту</span>
+        <div class="home-shelves-grid">
+          <div class="saved-maps-section">
+            <div class="saved-maps-header">
+              <h3 id="myMapsHeadingText">🗺️ Мои карты (хранятся локально в браузере)</h3>
+              <div class="saved-maps-actions-bar">
+                <div class="create-btn-tooltip-wrap">
+                  <button id="cardCreateMap" class="btn btn-secondary btn-plus-icon" type="button" aria-label="Создать свою карту">+</button>
+                  <span id="createCardTooltipText" class="plus-hover-tooltip">Создать свою карту</span>
+                </div>
+                <label class="btn btn-secondary btn-import">
+                  <span id="importFileLabelText">📂 Загрузить из файла</span>
+                  <input id="importMapFileInput" type="file" accept=".json,.dragonmap" hidden />
+                </label>
               </div>
-              <label class="btn btn-secondary btn-import">
-                <span id="importFileLabelText">📂 Загрузить из файла</span>
-                <input id="importMapFileInput" type="file" accept=".json,.dragonmap" hidden />
-              </label>
             </div>
+            <div id="savedMapsList" class="saved-maps-grid"></div>
           </div>
-          <div id="savedMapsList" class="saved-maps-grid"></div>
+
+          <div class="saved-maps-section">
+            <div class="saved-maps-header">
+              <h3 id="publicRoomsHeadingText">🌍 Открытые комнаты (для всех)</h3>
+              <button id="btnRefreshPublicRooms" class="btn btn-secondary btn-sm" type="button">🔄 Обновить</button>
+            </div>
+            <div id="publicRoomsList" class="public-rooms-list"></div>
+          </div>
         </div>
+
+        <footer class="site-footer" id="siteFooterText">
+          Хроники Дракона · Настольная фэнтези-игра · Общий чат и редактор карт · EN / RU / UK
+        </footer>
       </section>
 
       <main id="gameWorkspace" class="workspace hidden">
@@ -495,6 +560,10 @@
                   <option value="1">1 кубик (1–6 шагов)</option>
                 </select>
               </div>
+              <label class="public-check-row">
+                <input id="onlinePublicCheck" type="checkbox" />
+                <span id="onlinePublicCheckLabel">🌍 Открытая комната (видна всем игрокам на главной)</span>
+              </label>
               <button id="btnCreateRoom" class="btn btn-roll" type="button">
                 🔗 Создать комнату и получить ссылку
               </button>
