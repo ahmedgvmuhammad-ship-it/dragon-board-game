@@ -38,6 +38,7 @@ export const TRANSLATIONS = {
     volMusicWord: 'Музыка',
     volSfxWord: 'Звук',
     volOffWord: 'выкл.',
+    volSpeedWord: 'Скорость',
     myMapsTitle: '🗺️ Мои карты (хранятся локально в браузере)',
     importFile: '📂 Загрузить из файла',
     tabWorld: 'Мировые',
@@ -89,6 +90,7 @@ export const TRANSLATIONS = {
     volMusicWord: 'Music',
     volSfxWord: 'Sound',
     volOffWord: 'off',
+    volSpeedWord: 'Speed',
     myMapsTitle: '🗺️ My Maps (stored locally in browser)',
     importFile: '📂 Load from file',
     tabWorld: 'World',
@@ -140,6 +142,7 @@ export const TRANSLATIONS = {
     volMusicWord: 'Музика',
     volSfxWord: 'Звук',
     volOffWord: 'вимк.',
+    volSpeedWord: 'Швидкість',
     myMapsTitle: '🗺️ Мої мапи (зберігаються локально у браузері)',
     importFile: '📂 Завантажити з файлу',
     tabWorld: 'Світові',
@@ -533,6 +536,7 @@ export class SocialController {
     mapText('winterCardTitleText', 'winterTitle');
     mapText('winterCardSubText', 'winterSub');
     mapText('createCardTooltipText', 'createMapLabel');
+    mapText('musicSpeedLabel', 'volSpeedWord');
     mapText('myMapsHeadingText', 'myMapsTitle');
     mapText('importFileLabelText', 'importFile');
     mapText('dockTabWorld', 'tabWorld');

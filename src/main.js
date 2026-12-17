@@ -1279,7 +1279,26 @@ function renderVolumeControlsUI() {
       seg.classList.toggle('is-active', active);
     });
   });
+
+  const speedLabel = document.getElementById('musicSpeedLabel');
+  if (speedLabel) {
+    speedLabel.textContent = social?.t('volSpeedWord') || 'Скорость';
+  }
+  document.querySelectorAll('#musicSpeedCapsule .speed-seg').forEach((seg) => {
+    const sp = Number(seg.getAttribute('data-speed'));
+    seg.classList.toggle('is-active', sp === sound.musicSpeed);
+  });
 }
+
+document.querySelectorAll('#musicSpeedCapsule .speed-seg').forEach((seg) => {
+  seg.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const sp = Number(seg.getAttribute('data-speed'));
+    sound.unlockFromGesture();
+    sound.setMusicSpeed(sp);
+    renderVolumeControlsUI();
+  });
+});
 
 document.querySelectorAll('.volume-capsule .vol-seg').forEach((seg) => {
   seg.addEventListener('click', (e) => {

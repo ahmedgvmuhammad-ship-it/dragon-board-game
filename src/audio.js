@@ -4,6 +4,7 @@
 const AUDIO_PREFS_KEY = 'dragon_audio_levels_v1';
 const MUSIC_GAINS = [0, 0.08, 0.16, 0.25, 0.36, 0.48];
 const SFX_GAINS = [0, 0.24, 0.45, 0.7, 0.88, 1.0];
+const ALLOWED_SPEEDS = [1, 1.25, 1.5, 2, 2.5, 3];
 
 class SoundEngine {
   constructor() {
@@ -11,6 +12,7 @@ class SoundEngine {
     const saved = this.loadPrefs();
     this.musicLevel = saved.musicLevel;
     this.sfxLevel = saved.sfxLevel;
+    this.musicSpeed = saved.musicSpeed;
     this.lastMusicLevel = this.musicLevel > 0 ? this.musicLevel : 3;
     this.lastSfxLevel = this.sfxLevel > 0 ? this.sfxLevel : 3;
     this.sfxMuted = this.sfxLevel === 0;
@@ -27,20 +29,26 @@ class SoundEngine {
       const raw = localStorage.getItem(AUDIO_PREFS_KEY);
       if (raw) {
         const p = JSON.parse(raw);
+        const speed = ALLOWED_SPEEDS.includes(Number(p.musicSpeed)) ? Number(p.musicSpeed) : 1;
         return {
           musicLevel: Math.max(0, Math.min(5, Number(p.musicLevel ?? 3))),
           sfxLevel: Math.max(0, Math.min(5, Number(p.sfxLevel ?? 3))),
+          musicSpeed: speed,
         };
       }
     } catch {}
-    return { musicLevel: 3, sfxLevel: 3 };
+    return { musicLevel: 3, sfxLevel: 3, musicSpeed: 1 };
   }
 
   savePrefs() {
     try {
       localStorage.setItem(
         AUDIO_PREFS_KEY,
-        JSON.stringify({ musicLevel: this.musicLevel, sfxLevel: this.sfxLevel })
+        JSON.stringify({
+          musicLevel: this.musicLevel,
+          sfxLevel: this.sfxLevel,
+          musicSpeed: this.musicSpeed,
+        })
       );
     } catch {}
   }
@@ -107,6 +115,17 @@ class SoundEngine {
     return this.sfxLevel;
   }
 
+  setMusicSpeed(speed) {
+    const val = Number(speed);
+    this.musicSpeed = ALLOWED_SPEEDS.includes(val) ? val : 1;
+    this.savePrefs();
+    if (this.musicTimer) {
+      this.stopMusicLoop();
+      this.startMusicLoop();
+    }
+    return this.musicSpeed;
+  }
+
   toggleMute() {
     const target = this.sfxLevel > 0 ? 0 : this.lastSfxLevel || 3;
     this.setSfxLevel(target);
@@ -126,8 +145,11 @@ class SoundEngine {
     const ctx = this.ensureCtx();
     if (!ctx) return;
 
-    // Gentle D-Dorian medieval lute & drone progression (calm ~68 BPM, 0.88s per beat)
-    const beatMs = 880;
+    // Gentle D-Dorian medieval lute & drone progression scaled by musicSpeed (1x..3x)
+    const speed = this.musicSpeed || 1;
+    const beatMs = Math.max(220, Math.round(880 / speed));
+    const noteDur = Math.max(0.24, 0.78 / Math.sqrt(speed));
+    const padDur = Math.max(0.5, 1.65 / Math.sqrt(speed));
     // Notes in Hz: D4=293.66, E4=329.63, F4=349.23, G4=392.00, A4=440.00, B4=493.88, C5=523.25, D5=587.33
     const melody = [
       293.66, 440.0, 392.0, 349.23,
@@ -144,12 +166,12 @@ class SoundEngine {
       const freq = melody[step];
 
       // Soft plucked medieval lute note
-      this.playLuteNote(freq, 0.78, 0.09);
+      this.playLuteNote(freq, noteDur, 0.09);
 
       // Soft warm fifth/drone on every 2nd beat
       if (step % 2 === 0) {
         const bassFreq = basses[Math.floor(step / 2) % basses.length];
-        this.playDronePad(bassFreq, 1.65, 0.055);
+        this.playDronePad(bassFreq, padDur, 0.055);
       }
 
       this.melodyStep += 1;

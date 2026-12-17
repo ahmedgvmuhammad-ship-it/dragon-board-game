@@ -57,15 +57,28 @@
 
           <div class="volume-control-wrap" id="musicVolWrap">
             <button id="btnMusic" class="btn btn-secondary" type="button">🎵 Музыка</button>
-            <div id="musicVolPopover" class="volume-popover" aria-label="Громкость музыки">
-              <div id="musicVolLabel" class="vol-label">Музыка: 3/5</div>
-              <div class="volume-capsule" data-channel="music">
-                <button class="vol-seg" data-level="5" type="button" title="5/5"></button>
-                <button class="vol-seg" data-level="4" type="button" title="4/5"></button>
-                <button class="vol-seg" data-level="3" type="button" title="3/5"></button>
-                <button class="vol-seg" data-level="2" type="button" title="2/5"></button>
-                <button class="vol-seg" data-level="1" type="button" title="1/5"></button>
-                <button class="vol-seg vol-seg-off" data-level="0" type="button" title="Выкл">Выкл</button>
+            <div id="musicVolPopover" class="volume-popover volume-popover-dual" aria-label="Громкость и скорость музыки">
+              <div class="vol-col">
+                <div id="musicVolLabel" class="vol-label">Музыка: 3/5</div>
+                <div class="volume-capsule" data-channel="music">
+                  <button class="vol-seg" data-level="5" type="button" title="5/5"></button>
+                  <button class="vol-seg" data-level="4" type="button" title="4/5"></button>
+                  <button class="vol-seg" data-level="3" type="button" title="3/5"></button>
+                  <button class="vol-seg" data-level="2" type="button" title="2/5"></button>
+                  <button class="vol-seg" data-level="1" type="button" title="1/5"></button>
+                  <button class="vol-seg vol-seg-off" data-level="0" type="button" title="Выкл">Выкл</button>
+                </div>
+              </div>
+              <div class="vol-col">
+                <div id="musicSpeedLabel" class="vol-label">Скорость</div>
+                <div class="speed-capsule" id="musicSpeedCapsule">
+                  <button class="speed-seg is-active" data-speed="1" type="button">1×</button>
+                  <button class="speed-seg" data-speed="1.25" type="button">1,25</button>
+                  <button class="speed-seg" data-speed="1.5" type="button">1,5</button>
+                  <button class="speed-seg" data-speed="2" type="button">2×</button>
+                  <button class="speed-seg" data-speed="2.5" type="button">2.5×</button>
+                  <button class="speed-seg" data-speed="3" type="button">3×</button>
+                </div>
               </div>
             </div>
           </div>
